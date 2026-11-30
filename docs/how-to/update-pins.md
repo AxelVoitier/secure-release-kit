@@ -42,7 +42,9 @@ A later cutoff admits newer transitive dependencies even if both named tools sta
 
 Repeat the inventory command and compare the duplicate values. In the original kit, update the pin table in the configuration reference alongside the workflow edits. In an adopting project, record the pin differences against the upstream kit revision in the [deployment notes](../reference/deployment-notes.md).
 
-Run the quick checks on the changed workflows, including lint and security settings. Exercise the changed steps on a valid input and a rejected input. For example, a verifier update needs an accepted file and a file with the wrong digest or identity. A local rejection exercises the corresponding check. A claim about the index serving a valid attestation for a hosted release needs an authorised TestPyPI run. [Test a pipeline change](test.md)
+In the original kit, run its quick suite on the changed templates. For an adopting project, run the upstream kit's suite, then lint and test the installed files using the [deployment-specific checks](test.md#check-an-adopting-projects-files). The quick suite always reads the kit's own templates.
+
+Exercise each changed step with a valid input and one it must reject. For example, a verifier update needs an accepted file and a file with the wrong digest or identity. A local rejection exercises the corresponding check, while establishing that an index serves a valid attestation for a hosted release needs an authorised TestPyPI run.
 
 For an independent deployment, describe any matching upstream checks and identify hosted behaviour you left untested. For the original kit, run the affected hosted path and relevant failure cases before distributing a newly validated combination. Use the full campaign when the change spans the release path. [Run the full TestPyPI campaign](full-campaign.md)
 

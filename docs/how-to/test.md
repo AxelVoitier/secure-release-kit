@@ -1,6 +1,6 @@
 # Test a pipeline change
 
-Start with the claim your change affects. A new action pin needs a syntax check. If that action publishes an attestation, you also need a hosted run to say that the new pin can publish one.
+Choose checks that exercise the claim your change affects. An action-pin update needs a syntax check, and an action that publishes attestations also needs a hosted run to establish that the new pin can publish them.
 
 | Change or claim | What to run |
 | --- | --- |
@@ -19,7 +19,7 @@ source .venv/bin/activate
 python3 tools/quick_checks.py
 ```
 
-Expect three workflows to parse, followed by passing unit and workflow-step tests. The last lines tell you which linters ran. With `actionlint` and `zizmor` on `PATH`, require both with `python3 tools/quick_checks.py --require-linters`. The command runs zizmor offline. It filters actionlint's diagnostic for the `$/` reusable-workflow form. If your installed actionlint accepts that form, run it on the template without the filter:
+Expect three workflows to parse, followed by passing unit and workflow-step tests. The last lines tell you which linters ran. With `actionlint` and `zizmor` on `PATH`, require both with `python3 tools/quick_checks.py --require-linters`. The command runs zizmor offline. It filters actionlint's diagnostic for the `$/` reusable-workflow form on the templates, then lints an expanded temporary deployment copy without that exception. If your installed actionlint accepts the original form, also run it on the template without the filter:
 
 ```bash
 actionlint template/_github/workflows/*.yml

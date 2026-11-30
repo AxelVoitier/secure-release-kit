@@ -1,6 +1,6 @@
 # Apply upstream kit changes
 
-Use the revision in your deployment notes as the common starting point. Comparing the installed files directly with the latest template can make a local security check look like an upstream deletion.
+Compare the installed files and the requested upstream revision against the kit revision recorded in your deployment notes. That shared baseline distinguishes local adaptations from upstream changes. A direct comparison with the latest template can otherwise make a local security check look like an upstream deletion.
 
 ## Select the two upstream revisions
 
@@ -46,6 +46,6 @@ For a new file, inspect it at the new revision and check whether its destination
 
 Compare the final deployment with the notes. Preserve the build backend, cooldown, signer files, repository protections and trusted publishers. Recheck the reason for each [workflow adaptation](adapt.md). Check which files Renovate and Dependabot will scan after the update. Review any change to service permissions or automatic merging. [Configure notifications and scans](notifications.md)
 
-Run the quick checks against the prepared workflows, then run the local cases affected by the diff. Reuse an upstream result only for a matching revision, configuration and path. Identify any hosted behaviour still untested in this deployment. [Test a pipeline change](test.md)
+In the isolated kit clone, check out the selected revision with `git -C "$kit" checkout --detach "$new"` before running its quick suite. Then lint the installed workflows and run the local cases affected by the diff, following the [deployment-specific checks](test.md#check-an-adopting-projects-files). The quick suite always reads the kit's own templates. Reuse an upstream result only for a matching revision, configuration and path, and identify any hosted behaviour still untested in this deployment.
 
 Once each upstream change is either applied or recorded as an intentional local difference, put the full value of `new` and the revised path map in the notes. Stage the reconciled files and notes by name. Review `git diff --cached` before handing them to the maintainer. For a partial update, keep the original baseline and describe the individual changes carried forward.

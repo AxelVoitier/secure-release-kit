@@ -33,11 +33,11 @@ The spelling must already be canonical. For example, `v1.4rc1` passes, while `v1
 | `attest` | Boolean | `false` | With `true`, sign the source distribution (sdist), wheel and software bill of materials (SBOM). Verify the sdist attestation before building the wheel. |
 | `expected-version` | String | `""` | A non-empty string requires an exact version match. CI omits this input. The release passes `origin-check.outputs.version` through `needs`. |
 
-Both caller jobs grant `contents: read`, `id-token: write` and `attestations: write`. GitHub checks this ceiling even when a called job will be skipped. Each executed job receives its own narrower scopes. CI skips the three signing jobs because its caller sets `attest: false`.
+Both caller jobs grant `contents: read`, `id-token: write` and `attestations: write` because GitHub validates the permission ceiling even for called jobs that will be skipped. Each executed job receives its own narrower scopes. CI skips the three signing jobs because its caller sets `attest: false`.
 
 | Job | Direct dependencies (`needs`) | Token scopes | Condition and result |
 | --- | --- | --- | --- |
-| `build-sdist` | None | `contents: read` | Builds one `.tar.gz` containing the generated `build-constraints.txt` at its root. |
+| `build-sdist` | None | `contents: read` | Builds one `.tar.gz` with the generated `build-constraints.txt` inside its top-level directory, beside `PKG-INFO`. |
 | `attest-sdist` | `build-sdist` | `id-token: write`, `attestations: write` | Runs when `attest` is true. Checks the sdist digest and signs those bytes. |
 | `build-wheel` | `build-sdist`, `attest-sdist` | `contents: read`, `attestations: read` | Requires a successful sdist build and attestation, or a skipped attestation with `attest: false`. Skips on cancellation. Checks the embedded lock digest and builds one `.whl` from the sdist alone. |
 | `attest-wheel` | `build-wheel` | `id-token: write`, `attestations: write` | Runs when `attest` is true. Checks and signs the wheel. |

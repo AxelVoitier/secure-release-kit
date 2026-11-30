@@ -6,7 +6,7 @@ Start in a checkout of the kit. Edit the workflow that adopters will copy under 
 
 For a workflow change, identify the job and the claim its step makes. Each job header explains what the job proves and whether it runs third-party code or holds a credential. Keep the commands inline so someone reviewing the workflow can see what runs with those permissions. Consult [Why each step exists](../explanation/step-rationale.md) before moving a check across job or step boundaries.
 
-Keep the imperative step names and their order when changing readability. Write a short `# Proves:` comment above a check step. In a long step, use a `# ---- <claim> ----` comment to separate checks. Give intermediate values names. Put each shell check on its own line or in its own block and use the surrounding step's `fail` helper to explain a rejection. Write the reason in words a maintainer of a copied workflow can understand.
+Preserve imperative step names and check order when improving readability, and place a short `# Proves:` comment above each check step. Within a long step, separate checks with `# ---- <claim> ----` comments and give intermediate values names. Put each shell check on its own line or in its own block. When rejecting an input, use the surrounding step's `fail` helper to explain the reason to a maintainer working on a copied workflow.
 
 From the repository root on Linux, install the locked documentation environment with uv and run the local suite. You need Python 3.11 or later, Bash, Git, GNU coreutils and `patch`.
 

@@ -1,6 +1,6 @@
 # What the SBOM describes
 
-Suppose an advisory names a Python package that appears in your release. Did the builder use the affected version? Will someone who installs your wheel use it too? The software bill of materials (SBOM) gives different answers to those questions. Build dependencies have exact versions in the build lock. Runtime dependencies come from the requirements in the wheel. The same package can appear in both roles.
+The release's software bill of materials (SBOM) distinguishes the dependencies used to build the package from those an installer will need at runtime. This matters when investigating an advisory: the build lock identifies the exact version the builder used, while the wheel's runtime requirements leave version selection to the installer. The same package can appear in both roles.
 
 ## Which release does it describe?
 

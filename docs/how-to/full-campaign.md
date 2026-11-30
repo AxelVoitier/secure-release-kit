@@ -67,7 +67,7 @@ gh api "repos/$REPO/releases/tags/$TAG" \
   --jq '{draft,prerelease,immutable,body,assets:[.assets[]|{name,digest}]}'
 ```
 
-Expect a published prerelease, excluded from latest, with the [eight expected assets](../reference/workflows.md#github-release-assets). Inspect the SBOM's root package and build components against the **current fixture's** declared licences. Runtime requirements carry version constraints and can lack a licence.
+Expect a published prerelease, excluded from latest, with the [eight expected assets](../reference/workflows.md#github-release-assets). Inspect the SBOM's root package and build components against the **current fixture's** declared licences. Runtime components retain declared version constraints without a resolved version or licence.
 
 ## Exercise refusals and reruns
 

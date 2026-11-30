@@ -4,7 +4,7 @@ Run the commands from the kit checkout. The repository tools take an explicit Gi
 
 ## Repository settings
 
-Both commands use Python 3.11 or later and the GitHub CLI (`gh`) on the invoking machine. They need network access and an authenticated account with administrator access to the target. The audit needs this access to read the ruleset bypass lists. These scripts use the Python standard library.
+The repository-settings scripts use Python 3.11 or later and the GitHub CLI (`gh`) on the invoking machine. They need network access and an authenticated administrator account for the target repository so the audit can read ruleset bypass lists. Both scripts use the Python standard library.
 
 | Command | Reads or changes |
 | --- | --- |
@@ -36,7 +36,7 @@ Use a Linux shell with Python 3.11+, PyYAML, Bash, Git, GNU coreutils and `patch
 
 | Invocation | Inputs, outputs and limits |
 | --- | --- |
-| `python3 tools/quick_checks.py [--require-linters]` | Parses the three template workflows, runs tests discovered under `tests/`, then runs available copies of actionlint and offline zizmor. Missing linters print `SKIP` by default. The option makes a missing linter an error. A failed subprocess gives a nonzero exit. |
+| `python3 tools/quick_checks.py [--require-linters]` | Checks the kit's own templates. Parses all three workflows, runs tests discovered under `tests/`, then runs available copies of actionlint and offline zizmor. Actionlint checks both the templates with the `$/` exception and an expanded temporary deployment copy without it. Missing linters print `SKIP` by default. The option makes a missing linter an error. A failed subprocess gives a nonzero exit. |
 | `python3 tools/runstep.py WORKFLOW JOB STEP [KEY=VALUE ...]` | Runs one shell step matched uniquely by name or ID. Inherited environment, workflow/job/step environment, prior `GITHUB_ENV` entries, then command-line overrides supply its values. Supply literal values for unresolved expressions. Runs Bash in `WORKDIR` (default current directory) and returns its exit status. |
 | `python3 tools/check_release_drafts.py [WORKFLOW]` | Uses the release step, temporary files, `jq` and the fixture `gh` to check draft selection, asset hashes and immutable-release retries. Defaults to the release template. Prints `PASS` for matching expectations, including expected step failures. |
 | `python3 tools/miniindex.py DIR PORT` | Serves files directly from `DIR` on loopback until interrupted. Supports version JSON, simple-index pages and distribution downloads. Missing files return HTTP 404. No upload endpoint or Integrity API. |

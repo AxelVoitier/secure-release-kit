@@ -6,7 +6,7 @@ A release signer pushes a signed tag such as `v1.2.0`. That starts two runs on G
 
 `origin-check` establishes what the signer authorised. It checks that the annotated tag names the expected version, points to the expected commit on the default branch, and carries a signature from a release signer. It checks each signer file against its digest in the repository variable `RELEASE_SIGNERS_SHA256` before it accepts a signature. It also checks the tag rules and the protections on both publishing environments. A repository administrator audits the ruleset bypass lists separately because the workflow token cannot see them.
 
-The release waits for successful push runs with the tagged commit and tag name. Ordinary branch runs on the same commit do not count. A branch with the same name as the tag can also match because GitHub reports the name without the ref type. At least one must call the repository's own `build.yml`. The kit's CI calls it with attestation disabled, checks the wheel digest, installs the wheel and runs the project's tests with the source tree removed. The release calls the same builder with attestation enabled and passes the version from the tag.
+The release waits for successful push runs whose commit and reported ref name match the tag. GitHub reports that name without the ref type, so a branch with the same name at the same commit can also match. At least one matching run must call the repository's own `build.yml`. The kit's CI calls it with attestation disabled, checks the wheel digest, installs the wheel and runs the project's tests with the source tree removed. The release calls the same builder with attestation enabled and passes the version from the tag.
 
 On a narrow screen, scroll each diagram sideways to read its labels.
 
@@ -53,7 +53,7 @@ The separation matters when a build backend runs package code. Neither the backe
 
 ## How a file crosses a job boundary
 
-An Actions artifact carries files between jobs. A job output carries a value separately through Actions, such as a SHA-256 digest, a fingerprint of a file's bytes. A consumer downloads the named file and hashes it against the expected value from the producing job. This detects a substituted file even if it arrives under the right name.
+Files cross job boundaries in Actions artifacts, while their expected SHA-256 digests travel separately as job outputs. Each digest is a fingerprint of a file's bytes. The consuming job downloads the named file and compares its hash with the producing job's output, so a substituted file fails even if it arrives under the right name.
 
 <div class="diagram-scroll" role="region" aria-label="Artifacts and digests" tabindex="0" markdown="1">
 
@@ -122,7 +122,7 @@ sequenceDiagram
 
 </div>
 
-The sequence shows the successful path. [Where a failed release stops](#where-a-failed-release-stops) describes what can already be public when a job fails. At each index, the verifier compares the digest from the build, the digest listed by the index and the hash of the downloaded file. GitHub's build attestation identifies the builder and source commit. The PEP 740 provenance identifies the publisher, including the repository, release workflow and environment. The verifier checks the signatures, installs the exact wheel from that index and resolves its dependencies from PyPI. CI already ran the project tests.
+The sequence shows the successful path. At each index, the verifier compares the digest from the build, the digest listed by the index and the hash of the downloaded file. GitHub's build attestation identifies the builder and source commit. The PEP 740 provenance identifies the publisher, including the repository, release workflow and environment. The verifier checks the signatures, installs the exact wheel from that index and resolves its dependencies from PyPI. CI already ran the project tests.
 
 The reviewer can now base approval on a verified staging upload. A solo maintainer can act as both signer and reviewer. After approval, the production job rechecks the tag and environment protections because they could have changed during the wait. The final job preserves any notes in a prepared GitHub draft, or starts with an empty body. It reads the draft back by ID and checks the attached assets before making it public.
 

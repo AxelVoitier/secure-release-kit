@@ -1,6 +1,6 @@
 # Configuration and pins
 
-The pipeline reads one project-specific release setting from `pyproject.toml`, the minimum age of a build dependency. The build backend controls what goes into the source distribution (sdist). The workflow files fix the tool versions. GitHub and the two package indexes control who can release.
+Configuration is split between the package, the workflows and the release services. In `pyproject.toml`, the pipeline reads the minimum age of build dependencies, while the build backend's settings determine the contents of the source distribution (sdist). Tool versions are fixed in the workflow files. GitHub and the two package indexes control release authority.
 
 ## Build cooldown
 
@@ -33,7 +33,7 @@ The pipeline generates `build-constraints.txt` in the project root. The file mus
 
 For versions derived from Git, the sdist build needs tags and history. Before the first tag, the backend needs a fallback for CI, such as `fallback-version = "0.0.0"` under `[tool.hatch.version]` with hatch-vcs. The wheel must build from the sdist alone. On a release, the `Version` field in `PKG-INFO` must equal the tag with its leading `v` removed.
 
-Declare the project's own SPDX licence expression in `[project].license`. A backend that supports PEP 639 writes it to the distribution's `License-Expression` field. The SBOM (software bill of materials) takes the project name, version and runtime requirements from wheel metadata. It associates licence data from the installed wheels by normalised package name. It lowercases the name and replaces each run of `-`, `_` or `.` with one hyphen. Declared runtime requirements carry no licence in the SBOM.
+Declare the project's own SPDX licence expression in `[project].license`. A backend that supports PEP 639 writes it to the distribution's `License-Expression` field. The SBOM (software bill of materials) takes the project name, version and runtime requirements from wheel metadata. To associate declared licences with the root and build components, it matches their names to those of the installed wheels after normalising both: lowercase, with each run of `-`, `_` or `.` replaced by one hyphen. Declared runtime requirements carry no licence in the SBOM.
 
 ## Release signers
 

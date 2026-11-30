@@ -12,7 +12,7 @@ If the project is private now and will go public before release, prepare the fil
 
 ## Bring the template into the project
 
-In a separate kit checkout, select the full commit ID approved for adoption. Use a clean worktree. Review the files at that revision before copying them.
+In a separate kit checkout, select the full commit ID approved for adoption. Use a clean worktree and review the files at that revision before copying them. Set `kit` to the absolute path of that checkout.
 
 ```bash
 git -C "$kit" status --short
@@ -20,7 +20,7 @@ git -C "$kit" rev-parse HEAD
 git -C "$kit" ls-tree -r --name-only HEAD template/_github
 ```
 
-Here `kit` is the absolute path to that checkout. In the adopting repository, create a working branch. Map each file under `template/_github/` to the same relative name under the project's `.github/`. Copy new files individually. Where a file already exists, compare it first and merge the required entries. Keep existing project CI tests, triggers, dependency update rules and unrelated workflows. The kit's top-level `.github/` serves the kit itself. The hosted test patch belongs only in a test deployment.
+In the adopting repository, create a working branch. Map each file under `template/_github/` to the same relative name under the project's `.github/`. Copy new files individually. Where a file already exists, compare it first and merge the required entries. Keep existing project CI tests, triggers, dependency update rules and unrelated workflows. The kit's top-level `.github/` serves the kit itself. The hosted test patch belongs only in a test deployment.
 
 Record the upstream repository, full commit ID and local file mapping in the project's [deployment notes](../reference/deployment-notes.md). This is the baseline for its next upstream update.
 
@@ -90,7 +90,9 @@ After either route, the administrator runs the read-only audit from the kit chec
 python3 tools/check_repo.py --repo "$repo"
 ```
 
-Read each failure and the final list of checks it skipped. Inspect both bypass lists with admin access. Confirm the identities of the release managers and reviewers and the saved self-review policy. Inspect both environments for wait timers or other deployment rules, and confirm that staging has no reviewer. The audit does not check those conditions. The checker recognises an active default-branch rule but cannot decide whether its review policy protects this project. Enable immutable releases in repository settings unless the project needs to keep its published tags or assets editable. The workflow detects that setting.
+Read each failure and the final list of checks the audit skipped. With administrator access, inspect both bypass lists, confirm the release managers and reviewers, and check the saved self-review policy. Inspect both environments for wait timers or other deployment rules and confirm that staging has no reviewer. The audit leaves those checks to you. It also recognises an active default-branch rule without deciding whether the review policy protects this project, so inspect that policy yourself.
+
+Enable immutable releases in repository settings unless the project needs to keep its published tags or assets editable. The workflow detects that setting.
 
 ## Connect both package indexes
 

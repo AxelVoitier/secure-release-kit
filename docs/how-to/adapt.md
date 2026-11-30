@@ -42,7 +42,9 @@ Check whether a compatible wheel exists under the project's build cooldown. If t
     +          uv pip install --python "$venv/bin/python" --no-deps --require-hashes \
     ```
 
-Resolution can now execute a dependency's build backend before the job records the lock digest. The digest still binds subsequent transfers to the recorded bytes. It cannot establish what the lock contained before that code ran. The SBOM job can also build dependencies while collecting licence metadata. Update the nearby workflow comments and wheel-only error message to describe the new behaviour. Keep the cooldown in the resolver. Later jobs still need the lock hashes and digest comparisons.
+Resolution can now execute a dependency's build backend before the job records the lock digest. That digest still binds subsequent transfers to the recorded bytes, but it cannot establish what the lock contained before the backend ran. The SBOM job can also build dependencies while collecting licence metadata.
+
+Update the nearby workflow comments and wheel-only error message to describe this behaviour. Keep the cooldown in the resolver and retain the lock hashes and digest comparisons in later jobs.
 
 ## When a GitHub Enterprise Server runner needs the relative call
 
@@ -62,7 +64,7 @@ Review the exact diff from the deploying project root:
 git diff HEAD -- .github/workflows/ci.yml .github/workflows/build.yml .github/workflows/release.yml
 ```
 
-Check the changed path in a disposable copy with the same Python version and dependency constraints as the project. Run the affected commands against that copy. Use a fresh environment and lock output for each case. The kit's quick checks exercise the kit's template. They cannot exercise edits that exist only in a deployment.
+Exercise the changed behaviour in a disposable copy with the same Python version and dependency constraints as the project, using a fresh environment and lock output for each case. Point the affected commands at that copy. The kit's quick checks always exercise its own template, so they cannot validate edits that exist only in a deployment.
 
 | Change | What to exercise |
 | --- | --- |
