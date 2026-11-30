@@ -48,13 +48,15 @@ Update the nearby workflow comments and wheel-only error message to describe thi
 
 ## When a GitHub Enterprise Server runner needs the relative call
 
-If your server supports the relative reusable-workflow syntax, edit the `build` job's `uses` line in **both** `ci.yml` and `release.yml`:
+GitHub Enterprise Server does not support the artifact attestations required by this release pipeline. Changing the workflow call does not make a Server deployment supported. The relative form below is useful for evaluating the builder call separately. See the [pinned attestation action's availability note](https://github.com/actions/attest/blob/1e69f48acb82d1966a394da916b4c1698aa569d6/README.md).
+
+In a disposable evaluation copy, edit the `build` job's `uses` line in **both** `ci.yml` and `release.yml`:
 
 ```yaml
 uses: ./.github/workflows/build.yml
 ```
 
-This replaces `$/.github/workflows/build.yml` and still selects the builder from the caller's commit. Check the syntax against your server version. Before relying on the deployment, exercise the runner, attestations, trusted publishing and environment approvals on that installation. A syntax check establishes only that the call parses. [GitHub Enterprise Server workflow syntax](https://docs.github.com/en/enterprise-server@3.18/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_iduses)
+This replaces `$/.github/workflows/build.yml` and still selects the builder from the caller's commit. Check the syntax against your server version. A successful parse establishes only that the call is accepted, not that attestations or the full release pipeline can run. [Reusable-workflow call syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_iduses)
 
 ## Check the deployed change
 
@@ -71,6 +73,6 @@ Exercise the changed behaviour in a disposable copy with the same Python version
 | Remove CI wheel comparison | On the unchanged template, run `python3 -m unittest tests/test_portable_steps.py -v` from the kit root. Matching bytes pass and differing bytes fail. In the deployed copy, confirm the step and its job-specific permission are absent. Exercise the origin check with failed CI and the staging digest check with a mismatched wheel. Both must still stop the release. |
 | Allow source builds for runtime dependencies | Use a wheel with a dependency available as a wheel, then one whose dependency is available only as an sdist. With the default, the second install passes the first case and rejects the second. With the edit, both must install and pass `pip check`. A missing or wrong project wheel must still fail the first install. |
 | Allow source builds for build dependencies | Try a wheel-backed build requirement, then an sdist-only one that needs its backend to obtain metadata. Default resolution must reject the latter. In the changed copy, resolve a fresh lock, build from it and generate the SBOM. Check that the licence environment accepts the locked sdist and rejects an incorrect hash. |
-| Change the reusable-workflow call | Confirm both callers select the same builder at their commit. Check each caller on the target server before recording hosted support. |
+| Change the reusable-workflow call | Confirm both callers select the same builder at their commit. Record only the caller and builder behaviour exercised. This syntax check cannot establish support for the full release pipeline on Enterprise Server. |
 
 In the deployment notes, record the affected job, the reason for the edit and the guarantee the project can still make. For the complete list of controls, see [Safeguards](../reference/safeguards.md).

@@ -66,6 +66,8 @@ The workflow can see tag rules and exclusions. The admin audit also checks bypas
 
 Public repositories on current GitHub.com plans can use tag rulesets, required reviewers and artifact attestations. Private repositories on Free lack the required rulesets. Private repositories on Pro or Team can use rulesets and environments, but required reviewers and artifact attestations on those plans are public-only. Private or internal repositories need GitHub Enterprise Cloud for the full set of controls. The kit's hosted testing covers public repositories. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets) · [Deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact attestation availability](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
 
+GitHub Enterprise Server lacks the required artifact attestations and is unsupported. The [relative-call example](../how-to/adapt.md#when-a-github-enterprise-server-runner-needs-the-relative-call) is a syntax alternative for evaluating the builder separately.
+
 ## Trusted publishers
 
 Each index needs its own GitHub Actions trusted publisher for the package. Enter the GitHub repository owner and repository name in their separate fields. Use the workflow filename without its directory. The kit requires an environment on both records.

@@ -30,7 +30,7 @@ git push origin "refs/tags/$tag"
 ## Decide at the PyPI gate
 
 1. Open Actions on the target repository. Find both the CI push run and the release run for the tag. CI must pass on the tagged commit, including tests against its built wheel.
-2. Follow `origin-check`, the attested build, `publish-testpypi` and `verify-testpypi`. Open the version on TestPyPI and compare its filenames with the run. The verifier checks downloaded bytes, both kinds of provenance and installation. If a job fails, use [Recover a failed release](recover.md).
+2. Follow `origin-check`, the attested build, `publish-testpypi` and `verify-testpypi`. For a new TestPyPI project, this staging upload creates it through the configured pending publisher. Open the version on TestPyPI and compare its filenames with the run. The verifier checks downloaded bytes, both kinds of provenance and installation before the PyPI gate can open. If a job fails, use [Recover a failed release](recover.md).
 3. When `publish-pypi` waits for review, check the repository, tag, commit, staging result and intended production version again. An authorised reviewer approves **this deployment** if those details agree. A team that prevents self-review needs another reviewer. Reject a release that should not ship. A replacement requires a new tag.
 
 ## Confirm what shipped

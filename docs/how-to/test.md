@@ -62,6 +62,48 @@ STATE="$(mktemp -d)" python3 tools/runstep.py "$workflow" origin-check tag \
 
 Expect a nonzero exit and a message containing `not v + a canonical PEP 440 version`. If the failure occurs before that message, fix the test inputs before drawing a conclusion about the parser.
 
+## Check the tag object name
+
+The campaign's name-mismatch case checks whether a tag ref has been made to point at an annotated object created for another name. Use Bash and Python with PyYAML. Start in the kit root. This recipe creates a disposable repository with no push remote and an unsigned annotated tag. Both refs deliberately point at the same object.
+
+```bash
+(
+  set -eu
+  kit=$PWD
+  lab=$(mktemp -d)
+  git init --quiet --initial-branch=main "$lab/repo"
+  git -C "$lab/repo" -c user.name='Local fixture' \
+    -c user.email=fixture@example.invalid -c commit.gpgSign=false \
+    commit --quiet --allow-empty -m 'Tag object fixture'
+  commit=$(git -C "$lab/repo" rev-parse HEAD)
+  git -C "$lab/repo" -c user.name='Local fixture' \
+    -c user.email=fixture@example.invalid -c tag.gpgSign=false \
+    tag -a v1.2.0 -m 'Local annotated object'
+  git -C "$lab/repo" update-ref refs/remotes/origin/main "$commit"
+  object=$(git -C "$lab/repo" rev-parse refs/tags/v1.2.0)
+  git -C "$lab/repo" update-ref refs/tags/v1.2.1 "$object"
+
+  workflow="$kit/template/_github/workflows/release.yml"
+  step='Check the tag is annotated, points to the built commit, and is on the default branch'
+  STATE="$lab/control" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
+    TAG=v1.2.0 DEFAULT_BRANCH=main GH_TOKEN=fixture \
+    GITHUB_SHA="$commit" WORKDIR="$lab/repo"
+  echo 'PASS matching tag object name'
+
+  status=0
+  STATE="$lab/mismatch" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
+    TAG=v1.2.1 DEFAULT_BRANCH=main GH_TOKEN=fixture \
+    GITHUB_SHA="$commit" WORKDIR="$lab/repo" > "$lab/mismatch.log" 2>&1 || status=$?
+  test "$status" -ne 0
+  grep -F 'replayed signed tag' "$lab/mismatch.log"
+  echo 'PASS renamed ref rejected'
+)
+```
+
+The local `origin/main` tracking ref supplies the ancestry check without configuring a remote. The matching-name control must succeed before the second invocation counts as a test of the mismatch. For `v1.2.1`, expect the error to say that the object is named `v1.2.0` and include `replayed signed tag`. A different error or a generic nonzero exit does not establish that this guard worked.
+
+This step checks the object's type, embedded name, peeled commit and default-branch ancestry. Signature verification is a later step and is not exercised here. Do not push these refs or count this local check as a hosted signing test.
+
 ## Exercise the control you changed
 
 | Control | Passing case | Rejected case and how to run it |
