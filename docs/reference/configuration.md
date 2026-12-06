@@ -2,6 +2,8 @@
 
 Configuration is split between the package, the workflows and the release services. In `pyproject.toml`, the pipeline reads the minimum age of build dependencies, while the build backend's settings determine the contents of the source distribution (sdist). Tool versions are fixed in the workflow files. GitHub and the two package indexes control release authority.
 
+For setup instructions, see [Install the release pipeline](../tutorials/install.md).
+
 ## Build cooldown
 
 ```toml title="pyproject.toml"
@@ -31,7 +33,7 @@ The pipeline generates `build-constraints.txt` in the project root. The file mus
 | pdm-backend | In `[tool.pdm.build]`, include it in `source-includes = ["build-constraints.txt"]`. |
 | poetry-core | In `[tool.poetry]`, include it in `include = [{ path = "build-constraints.txt", format = "sdist" }]`. |
 
-For versions derived from Git, the sdist build needs tags and history. Before the first tag, the backend needs a fallback for CI, such as `fallback-version = "0.0.0"` under `[tool.hatch.version]` with hatch-vcs. The wheel must build from the sdist alone. On a release, the `Version` field in `PKG-INFO` must equal the tag with its leading `v` removed.
+For versions derived from Git, the sdist build needs tags and history. The backend must also produce a version for CI before the first tag. With hatch-vcs, an explicit fallback is `fallback-version = "0.0.0"` under `[tool.hatch.version]`. The wheel must build from the sdist alone. On a release, the `Version` field in `PKG-INFO` must equal the tag with its leading `v` removed.
 
 Declare the project's own SPDX licence expression in `[project].license`. A backend that supports PEP 639 writes it to the distribution's `License-Expression` field. The SBOM (software bill of materials) takes the project name, version and runtime requirements from wheel metadata. To associate declared licences with the root and build components, it matches their names to those of the installed wheels after normalising both: lowercase, with each run of `-`, `_` or `.` replaced by one hyphen. Declared runtime requirements carry no licence in the SBOM.
 
@@ -70,18 +72,23 @@ GitHub Enterprise Server lacks the required artifact attestations and is unsuppo
 
 ## Trusted publishers
 
-Each index needs its own GitHub Actions trusted publisher for the package. Enter the GitHub repository owner and repository name in their separate fields. Use the workflow filename without its directory. The kit requires an environment on both records.
+Each index needs its own GitHub Actions trusted publisher for the package. Both uploads use the same built files and therefore the same distribution name. The publisher fields are:
 
-| Index | Project | Workflow filename | GitHub environment |
-| --- | --- | --- | --- |
-| TestPyPI | Staging distribution name | `release.yml` | `testpypi` |
-| PyPI | Production distribution name | `release.yml` | `pypi` |
+| Field | TestPyPI | PyPI |
+| --- | --- | --- |
+| Project name | Distribution name from package metadata | Same distribution name |
+| Owner | GitHub repository owner or organisation | Same owner |
+| Repository name | GitHub repository name, without the owner | Same repository name |
+| Workflow filename | `release.yml`, without `.github/workflows/` | `release.yml` |
+| Environment name | `testpypi` | `pypi` |
 
-Both uploads use the same built files and therefore the same distribution name. For an existing project, the publisher belongs to that project's publishing settings. For a new project, a pending publisher specifies the intended project name. The index creates the project on the first successful upload. A pending record alone does not reserve the name. [Existing projects](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [Pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+The kit requires the environment name on both records, even though the index labels that field optional. For an existing project, the publisher belongs to that project's publishing settings. For a new project, a pending publisher specifies the intended project name. The index creates the project on the first successful upload. A pending record alone does not reserve the name. [Existing projects](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [Pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
 
 ## Workflow pins
 
 The following values belong to the deployed files under `.github/workflows/`. In the kit, those files live under `template/_github/workflows/`.
+
+These are the shipped pins. The [pin update guide](../how-to/update-pins.md) covers reviewing and changing them.
 
 | Identifier | Shipped value | Locations |
 | --- | --- | --- |

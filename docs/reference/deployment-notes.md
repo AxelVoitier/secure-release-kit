@@ -1,42 +1,37 @@
 # Deployment notes
 
-Keep one short record in the adopting repository. A maintainer uses it to find the original kit files, compare them with the installed copy and recognise intentional differences. The pipeline does not read this record. Its filename and format belong to the project.
+A short note in the adopting project's existing documentation can provide the baseline for later kit updates. The pipeline does not read it, and there is no required filename or format. These notes are optional for people. The [agent installation wrapper](https://github.com/AxelVoitier/secure-release-kit/blob/main/INSTALL-AGENT.md) requires agents to keep this maintenance baseline.
 
-## Fields
+## Maintenance baseline
 
-| Field | What belongs here |
+| Item | Contents |
 | --- | --- |
-| Kit source | Repository URL and full Git commit ID of the kit used as the comparison baseline. A moving branch name alone is insufficient. |
-| Installed files | Map each source path to its destination. Include files merged into existing CI or service configuration and any files intentionally omitted. |
-| Project configuration | Build backend, how it includes `build-constraints.txt` in the sdist, default branch, CI workflow, supported Python versions and wheel test command. Point to the source of each value. |
-| Release services | GitHub repository and environments, distribution name on each index, reviewer responsible for approval, update services and person who receives alerts. |
-| Signers | Paths to the public signer files and the person responsible for rotation and the repository variable `RELEASE_SIGNERS_SHA256`. Keep private keys, tokens and passphrases outside this record. |
-| Local changes | Each local pin or workflow edit, the reason it exists and the check or guarantee it changes. Record any upstream change intentionally omitted. |
+| Kit source | Repository URL and full Git commit ID used as the comparison baseline. A moving branch or tag name alone is insufficient. |
+| File map | Each kit source path and its installed destination, including CI and service configuration merged into existing files. Mark intentionally omitted files. |
+| Intentional adaptations | Local edits and omitted upstream changes, their reasons, and the checks or guarantees they change. This includes pins updated only in the deployment. |
 
-## Copyable record
+Project configuration already belongs in files such as `pyproject.toml`, workflows and existing service documentation. Refer to those locations where needed rather than copying their settings into the note. [Configuration and pins](configuration.md) describes the kit's configuration. Keep private keys, tokens and passphrases outside these notes.
 
-Replace the bracketed text. Retain only the signer paths and service files the project actually uses.
+## Small example
 
-```markdown title="Deployment notes"
-# Release pipeline deployment
+Replace the bracketed values and adjust the paths and adaptations to match the deployment. This example merges the CI contract into an existing workflow and retains both update-service configurations.
 
-Kit repository: [URL]
-Kit revision: [full commit ID]
+```markdown title="Release pipeline notes"
+Kit: [repository URL] at [full Git commit ID]
 
-| Kit path | Deployed path |
+| Kit path | Installed destination |
 | --- | --- |
 | template/_github/workflows/build.yml | .github/workflows/build.yml |
 | template/_github/workflows/release.yml | .github/workflows/release.yml |
-| template/_github/workflows/ci.yml | .github/workflows/ci.yml |
-| template/_github/renovate.json | .github/renovate.json |
-| template/_github/dependabot.yml | .github/dependabot.yml |
+| template/_github/workflows/ci.yml | merged into .github/workflows/ci.yml |
+| template/_github/renovate.json | merged into .github/renovate.json |
+| template/_github/dependabot.yml | merged into .github/dependabot.yml |
 
-Backend and sdist inclusion rule: [pyproject.toml section or manifest]
-CI: [default branch, workflow path, Python matrix, wheel test command]
-Release services: [owner/repo, TestPyPI and PyPI projects, environments and reviewer]
-Signers: [public paths, responsible maintainer]
-Notifications: [Renovate installation, Dependabot alerts, upstream subscription, recipient]
-Local changes: [path, edit, reason and effect, or none]
+Adaptations: CI retains our Python matrix and wheel tests in ci.yml.
+The kit's CI wheel artefact contract is retained for release comparison.
+Other local adaptations or omissions: none.
 ```
 
-A pin update made solely in the deployment is a local change. Advance the kit revision when you finish reconciling an upstream update and can account for the remaining differences. Describe what a test or release actually exercised in the handoff for that work. [Apply upstream kit changes](../how-to/update-kit.md) · [Configuration and pins](configuration.md)
+Advance the baseline revision only after every upstream change has been reconciled, either applied or recorded as an intentional difference. For a partial update, retain the original baseline and note the individual changes carried forward. The [upstream update guide](../how-to/update-kit.md) covers that comparison.
+
+A brief handoff states which checks actually ran and what remains untested. Deployment notes do not require a separate test report, full regression suite or evidence archive.

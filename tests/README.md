@@ -1,81 +1,82 @@
 # Run the portable checks
 
-Run these commands from the kit repository root with Python 3.11 or later,
-PyYAML, Bash, Git, GNU coreutils and `patch` available. Workflow-step tests
-use the suite's own `gh` double and local fixtures, so they can exercise API
-responses without contacting GitHub or a package index. For help choosing
-checks for a particular change, see [Test a pipeline change](../docs/how-to/test.md).
+Start with quick checks for each update, add targeted cases for the control you
+changed, and use hosted checks when the claim depends on GitHub or a package
+index. [Test a pipeline change](../docs/how-to/test.md) has the detailed recipes
+and completion checks for each level.
 
-## Check each update
+## Run the quick checks
+
+From the kit's Git checkout root on Linux, use Python 3.11 or later, Bash, Git,
+GNU coreutils, `patch` and `uv`:
 
 ```bash
+uv sync --locked --group docs
+source .venv/bin/activate
 python3 tools/quick_checks.py
 ```
 
-Exit status 0 means that the three template workflows parse and all local
-unit and step tests pass. Missing linters print `SKIP`. To require both
-linters, install `actionlint` and `zizmor`, then run:
+The locked environment supplies PyYAML. Expect three template workflows to
+parse and all local unit and step tests to pass. Missing linters print `SKIP`,
+which means they were not checked. For workflow changes, install `actionlint`
+and `zizmor` on `PATH`, then require both:
 
 ```bash
 python3 tools/quick_checks.py --require-linters
 ```
 
-Actionlint checks the templates with the current `$/` syntax exception,
-then an expanded temporary deployment copy without that exception. The
-command also runs `zizmor --offline`. Review the exception when actionlint
-gains support for the self-repository workflow form. A skipped linter does
-not count as a passed lint check.
+The command checks raw templates with the `$/` compatibility exception,
+checks an expanded disposable deployment copy without that exception, and runs
+zizmor offline. See the [quick-check procedure](../docs/how-to/test.md#run-the-quick-checks)
+for reviewing the actionlint exception, Python tool checks and pin comparisons.
 
-For changes to the Python tools or tests, also run the following checks.
-Pyright uses the project's `.venv`, which must contain PyYAML.
+These checks target the kit's templates. For an adopting project, also lint and
+exercise the actual installed workflows. Follow
+[Check the installed files as well](../docs/how-to/test.md#check-the-installed-files-as-well),
+including any files across which the project split its CI. `expand_anchors.py`
+rewrites its argument in place, so expand disposable copies.
 
-```bash
-ruff check tools tests
-ruff format --check tools tests
-pyright
-```
+## Exercise a changed control
 
-## Test a changed step
+With the kit environment active, run the portable step cases from the kit root:
 
 ```bash
-python3 -m unittest tests/test_portable_steps.py -v
+python3 -m unittest discover -s tests -p test_portable_steps.py -v
 ```
 
-These cases execute the template's tag validation and CI wheel comparison
-through `tools/runstep.py`. A canonical prerelease tag and a matching CI
-wheel pass. A noncanonical tag and a different wheel fail with the
-workflow's error. The tests also check that preparing a hosted TestPyPI
-copy leaves the template intact. Add an accepted and a rejected input for
-each control you change.
+The suite exercises tag validation, CI wheel comparison and environment guards,
+and checks preparation of the hosted TestPyPI copy. Add an accepted input and a
+rejected input for each changed control, checking the specific output or error.
+Use the [targeted recipes](../docs/how-to/test.md#exercise-the-changed-control)
+for installed workflows, repository settings, draft selection, index hashes and
+signer checks.
 
-For index behaviour, serve test distributions from `DIR` with
-`python3 tools/miniindex.py DIR PORT`. This stand-in implements version
-listings and downloads, but has no Integrity API for PEP 740 verification.
+Workflow-step cases use the suite's local `gh` double and fixtures.
+`tools/runstep.py` executes one shell step with supplied inputs, rather than a
+complete Actions job. `tools/miniindex.py DIR PORT` serves local version listings
+and downloads but has no Integrity API for PEP 740 verification. These helpers
+cannot establish OIDC, attestation identity, approval gates, runner permissions
+or actual publication. See [Tool interfaces](../docs/reference/tools.md) for
+their inputs and limits.
 
-## Prepare a TestPyPI-only hosted copy
+## Select hosted checks
 
-Use a new output directory. The command refuses to overwrite one:
+Run an authorised hosted check for the affected service behaviour. For broader
+kit-maintainer regression, choose cases from the optional
+[TestPyPI campaign](../docs/how-to/full-campaign.md) before starting. Use separate
+dummy repository and package identities. Hosted publication consumes tags and
+versions, and immutable releases permanently retain their assets.
 
-```bash
-python3 tools/prepare_testpypi_only.py /tmp/kit-testpypi-only
-diff -u template/_github/workflows/release.yml /tmp/kit-testpypi-only/.github/workflows/release.yml
-```
+The campaign uses `tools/prepare_testpypi_only.py` to prepare a new local copy,
+without deploying it. In that copy, the gated `publish-pypi` job targets TestPyPI
+through the GitHub environment named `pypi`, while the separate staging jobs are
+skipped. Both protected environments are still required. This checks the gated
+leg against TestPyPI, leaving the ordinary staging-to-gate dependency and
+production PyPI untested. Follow the campaign's setup and known-limit guidance,
+including its SBOM link mismatch, and the
+[generated-copy lint recipe](../docs/how-to/test.md#lint-a-generated-testpypi-only-copy).
+Keep test-only patches and signer files out of `template/_github/`.
 
-The command copies the three workflows and applies
-`tests/hosted/testpypi-only.patch`. In that copy, the gated `publish-pypi`
-job uploads to TestPyPI and the staging jobs are skipped. The preparation
-checks cover the upload and index URLs, job dependencies and CI wheel
-comparison. A patch mismatch exits nonzero and removes the attempted copy.
-Review the diff before installing it in an authorised test repository.
-
-Register that repository's `pypi` environment as the TestPyPI trusted
-publisher. Keep both protected environments because the workflow checks
-both, even though this copy skips staging. The kit leaves the choice of
-test repository and TestPyPI project to the maintainer. Follow
-[Run the full TestPyPI campaign](../docs/how-to/full-campaign.md) for setup,
-release cases and recovery tests.
-
-Hosted tests establish whether OIDC, environment approval, runner
-permissions, attestations and publication work on the real services. Run
-an authorised hosted test when a change affects those behaviours, and
-keep the test-only patch and signer files out of `template/_github/`.
+Stop when the selected checks are complete. State what passed, failed or remains
+untested. Installation or an update does not automatically start a full campaign,
+and no evidence archive is required.

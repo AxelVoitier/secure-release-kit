@@ -82,6 +82,8 @@ A release job requires successful direct dependencies. Only the two publisher jo
 | `verify-pypi` | `origin-check`, `build`, `publish-pypi` | `contents: read`, `attestations: read` | Reads PyPI and expects publisher environment `pypi`. Exports `sdist-provenance-sha256` and `wheel-provenance-sha256` and uploads both provenance files. |
 | `github-release` | `origin-check`, `build`, `verify-pypi` | `contents: write` | Checks the eight named assets against producer digests and completes or verifies the release for the tag. |
 
+Both environments require exactly one custom `v*` tag policy, as specified under [GitHub protections](configuration.md#github-protections). The shared check in `origin-check` and `publish-pypi` currently requires a non-empty policy list whose entries all have `type: tag` and `name: v*`. It does not enforce the exactly-one count. A synthetic list of duplicate matching entries passes the predicate. This does not establish that GitHub accepts duplicate saved policies.
+
 ### Index publication and verification
 
 The publishers use the same per-file rule against their own index. An absent filename goes into the upload directory. An identical SHA-256 skips that file. A different digest fails the job. HTTP 404 on the version lookup means neither file exists. Any response other than 200 or 404 fails the lookup. Only a non-empty upload directory starts trusted publishing, with PEP 740 attestations enabled.

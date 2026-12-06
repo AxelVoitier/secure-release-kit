@@ -6,10 +6,13 @@ Your project owns its copy. You choose who can sign a tag and who can approve pu
 
 ## Where to start
 
+For a new deployment, follow these tutorials in order:
+
+1. [Install the pipeline](tutorials/install.md) in your own package repository.
+2. [Publish your first release](tutorials/first-release.md), from a signed tag through staging, approval and publication.
+
 | If you want to… | Start here |
 | --- | --- |
-| Try the build on your machine | [Rehearse a build locally](tutorials/local-build.md) takes you from a sample package to a wheel without a publishing account. |
-| Set up your own package | [Install the pipeline](how-to/install.md) covers your build backend, CI, signers, repository settings and package indexes. |
 | Audit the pipeline | Follow a file through the [release architecture](explanation/architecture.md), then find the checks behind each claim in [Safeguards](reference/safeguards.md). |
 | Operate an installed pipeline | [Publish a release](how-to/release.md) walks through tagging and approval. If a job stops, use [Recover a failed release](how-to/recover.md). |
 | Change the kit itself | [Contribute to the kit](how-to/contribute.md) explains how to prepare a change for review. |

@@ -26,9 +26,9 @@ Follow the branch for the failed job. The package index and GitHub release have 
 
 ## Before production publication
 
-| First failure | What can already be public | Operator action |
+| First failure | What can already be public | What to do |
 | --- | --- | --- |
-| `origin-check` | Tag and CI run | Inspect the signature, current signer files, protections and tagged CI run. If CI timed out and later passed, rerun the failed job. If a setting drifted, have its owner restore and audit it first. An invalid tag or a commit that needs changing requires a fresh version and signed tag. |
+| `origin-check` | Tag and CI run | Inspect the signature, current signer files, protections and tagged CI run. If CI timed out and later passed, rerun the failed job. If a setting drifted, restore and audit it first, or ask someone with permission to manage it. An invalid tag or a commit that needs changing requires a fresh version and signed tag. |
 | `build` | Tag, possibly build artifacts or GitHub attestations | Inspect the first failing builder step. For a packaging, version or lock error, correct the source, test the new commit and release a new version. |
 | CI wheel comparison in `publish-testpypi` | No staging upload by this attempt | Compare the wheels for the same commit and tag. Inspect file contents, timestamps and version metadata. Correct the build or review the [optional comparison](adapt.md) if reproducibility is unattainable. Release workflow edits take effect on a new commit and tag. |
 | `verify-testpypi` | One or both staging files | Inspect the exact failing filename, digest, publisher identity, signature or install step. A delayed listing can clear on a failed-job rerun. Incorrect bytes or missing provenance on an existing file require a fresh version. |
@@ -50,14 +50,16 @@ A failed lookup other than a version 404 stops publication. Restore service or a
 
 ## When PyPI verification fails
 
-Treat the affected version as publicly installable. The failed verifier blocks the GitHub release. Ask the PyPI project owner to open **Manage project → Releases**, select the affected version and yank it with the reason. Confirm the version shows as yanked. Exact pins can still select it. Fix the cause, then publish a new version with a new signed tag. [PyPI yanking](https://docs.pypi.org/project-management/yanking/)
+Treat the affected version as publicly installable. The failed verifier blocks the GitHub release. Open **Manage project → Releases** on PyPI, select the affected version and yank it with the reason. If you lack permission, ask the PyPI project owner to do this. Confirm the version shows as yanked. Exact pins can still select it. Fix the cause, then publish a new version with a new signed tag. [PyPI yanking](https://docs.pypi.org/project-management/yanking/)
 
 ## When only the GitHub release fails
 
 PyPI verification already succeeded. Inspect the release for the tag in GitHub, including drafts visible to a maintainer. Compare each attachment with the [expected names and digests](../reference/workflows.md#github-release-assets).
 
-- **Draft conflict.** Identify the intended draft by its release ID and preserve its notes. Have its owner resolve duplicate drafts or unexpected assets after inspecting them. Rerun the failed job. It uploads to the draft, rechecks the tag and verifies the exact asset set by release ID before publishing.
+- **Draft conflict.** Identify the intended draft by its release ID and preserve its notes. Inspect and resolve duplicate drafts or unexpected draft assets before retrying. Rerun the failed job. It uploads to the draft, rechecks the tag and verifies the exact asset set by release ID before publishing.
 - **Already published.** The job checks all eight assets. If an asset differs, is missing or is unexpected, inspect the job logs and the public asset list before taking further action. An immutable asset mismatch calls for a corrected release under a new tag. For a mutable mismatch, stop and obtain the release owner's recovery decision. Keep the original tag target and notes, and retain the original producer digests for any comparison. The published-release branch checks assets without replacing them, so a rerun against the same mismatched state cannot repair it. If the assets match, rerunning the final job leaves them in place.
-- **Immutable verification timed out.** The release can already be public. Read the verification attempts and timestamps, then rerun only the failed release job once the service is available. Each job uses its own token throughout its 300-second window, including on a rerun. The workflow aims to start an attempt every ten seconds and limits each command to the time left. Success requires the workflow's own verification to pass. Repeated failure with matching assets is grounds to investigate GitHub availability or token access. A successful check under a personal credential does not clear the job.
+- **Immutable verification timed out.** The release can already be public. Read the verification attempts and timestamps, then rerun only the failed release job once the service is available. Each job uses its own token throughout its 300-second window, including on a rerun. The workflow aims to start an attempt every ten seconds and limits each command to the time left. Success requires the workflow's own verification to pass. Repeated failure with matching assets is grounds to investigate GitHub availability or token access. A successful workstation check under your personal credential does not clear the job.
 
 For a local diagnosis of a single guard, use [Test a pipeline change](test.md). Keep the existing release tag at its original commit throughout recovery.
+
+After the recovered run or replacement release succeeds, [confirm both publication destinations](release.md#confirm-both-destinations).

@@ -1,17 +1,17 @@
 # Update tool pins
 
-Prepare a pin change when the maintainer requests it. If installation merely reveals a newer version, report the candidate and keep the current combination. If an advisory applies to the installed version, pause deployment for the maintainer's decision.
+Use this guide for a requested pin update in the kit or an adopting project. Keep all other local pins. If installation merely reveals a newer version, report the candidate and keep the current combination. If an advisory applies to an installed version, pause deployment for a human decision before continuing.
 
-## Identify the combination under review
+## Choose the requested updates
 
-Start on a review branch. In Bash, set `wf=template/_github/workflows` in the original kit, or `wf=.github/workflows` in an adopting project. Adjust the CI path if the deployment uses its own workflow. List every occurrence before editing.
+Work from the kit root or the adopting project root. In Bash, set `wf=template/_github/workflows` in the original kit, or `wf=.github/workflows` in an adopting project. Adjust the CI path if the deployment uses its own workflow. List every occurrence before editing.
 
 ```bash
 rg -n 'uses:|PYTHON_VERSION:|UV_VERSION:|keep in sync with UV_VERSION|PYPI_ATTESTATIONS:|CYCLONEDX_BOM:|TOOLS_EXCLUDE_NEWER:|DEFAULT_BUILD_COOLDOWN_DAYS:' \
   "$wf"/{build,ci,release}.yml
 ```
 
-Use update proposals as leads. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. [Configure notifications and scans](notifications.md) · [Workflow pins](../reference/configuration.md#workflow-pins)
+Use existing update proposals as leads, checking their target branch and proposed versions against the files you are editing. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. [Configure notifications and scans](notifications.md) · [Workflow pins](../reference/configuration.md#workflow-pins)
 
 ## Verify each action commit
 
@@ -38,14 +38,14 @@ An annotated tag produces two lines. Use the commit on the line ending in `^{}`.
 
 A later cutoff admits newer transitive dependencies even if both named tools stay pinned. Treat a date-only change as an update to **both** tools. Exercise SBOM generation and attestation verification with the resulting environment. Keep the package's build cooldown and the builder's fallback cooldown unchanged during routine pin updates. Those settings govern the project's build dependencies, measured against the commit time.
 
-## Check the candidate and hand it over
+## Check the changed files
 
-Repeat the inventory command and compare the duplicate values. In the original kit, update the pin table in the configuration reference alongside the workflow edits. In an adopting project, record the pin differences against the upstream kit revision in the [deployment notes](../reference/deployment-notes.md).
+Repeat the inventory command and compare the duplicate values. Check that the diff contains only the requested pin updates and their corresponding documentation. In the original kit, update the pin table in the configuration reference alongside the workflow edits. In an adopting project, note intentional pin differences in any existing [deployment notes](../reference/deployment-notes.md). Keep the upstream source revision as the comparison baseline for a local pin update.
 
-In the original kit, run its quick suite on the changed templates. For an adopting project, run the upstream kit's suite, then lint and test the installed files using the [deployment-specific checks](test.md#check-an-adopting-projects-files). The quick suite always reads the kit's own templates.
+In the original kit, run its quick suite on the changed templates. For an adopting project, run the upstream kit's suite, then lint and test the installed files using the [installed-file checks](test.md#check-the-installed-files-as-well). The quick suite always reads the kit's own templates.
 
-Exercise each changed step with a valid input and one it must reject. For example, a verifier update needs an accepted file and a file with the wrong digest or identity. A local rejection exercises the corresponding check, while establishing that an index serves a valid attestation for a hosted release needs an authorised TestPyPI run.
+Where an update changes a step's behaviour, exercise it with a valid input and one it must reject. For example, a verifier update needs an accepted file and a file with the wrong digest or identity. A local rejection exercises the corresponding check, while establishing that an index serves a valid attestation for a hosted release needs an authorised TestPyPI run.
 
-For an independent deployment, describe any matching upstream checks and identify hosted behaviour you left untested. For the original kit, run the affected hosted path and relevant failure cases before distributing a newly validated combination. Use the full campaign when the change spans the release path. [Run the full TestPyPI campaign](full-campaign.md)
+For an independent deployment, use matching upstream checks where applicable and identify hosted behaviour you left untested. Run a targeted hosted check when the changed behaviour depends on GitHub or the package index. For the original kit, run the affected hosted path and relevant failure cases before distributing a newly validated combination. Select broader cases from the [full TestPyPI campaign](full-campaign.md) when needed. A pin update does not automatically require the entire campaign.
 
-Stage only the reviewed workflow edits and their corresponding documentation. Read `git diff --cached` and tell the maintainer which pins changed, which checks ran, what failed and which hosted paths remain untested.
+Finish with a brief handoff: which pins changed, which checks ran, what failed and which hosted paths remain untested. Follow the project's usual review process. No separate test report or evidence archive is required.

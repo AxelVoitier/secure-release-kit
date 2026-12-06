@@ -1,16 +1,21 @@
 # Publish a release
 
-Use this procedure when the project is [prepared for release](install.md) and its release manager has authorised a particular version and commit. Pushing the tag starts a real upload to TestPyPI. Approval at the later gate allows the same distributions onto PyPI.
+For an installed pipeline, use this repeat-release checklist. For full tag and index checks, follow [Publish your first release](../tutorials/first-release.md).
+
+**Pushing the tag starts a real TestPyPI upload.** Approving the later `pypi` deployment permits production publication to PyPI and GitHub.
 
 ## Choose the commit and version
 
-Work in the adopting repository. Check `git remote -v` and fetch the default branch and tags. Select the reviewed commit from the remote default branch's history. Confirm that its package metadata will produce the exact version you intend to publish. For example, version `1.4rc1` takes tag `v1.4rc1`. Check that the tag and version are unused on GitHub, TestPyPI and PyPI. See the [accepted version spellings](../reference/workflows.md#tag-and-version).
+Work in your project checkout:
 
-If you want release notes, prepare one GitHub draft for that tag and leave it unpublished. You can also write the notes after release. With no draft the body starts empty. The tag signature covers the tag message. The workflow takes the release body from the draft, and people with write access can edit it later.
+- Check `git remote -v` and fetch the remote default branch and tags. Select the reviewed commit from that history and record its full ID.
+- Confirm that the package metadata or Git-derived version produces the exact intended version. Use its [canonical tag spelling](../reference/workflows.md#tag-and-version), such as `v1.4rc1` for `1.4rc1`.
+- Check that the tag is unused locally and on the remote, and that the version is unused on both TestPyPI and PyPI. Never reuse a deleted version. For a new project, confirm its pending publisher settings.
+- Optionally prepare one unpublished GitHub draft for this tag, without assets. Notes remain editable, unsigned administrative text. The signature covers the tag message. Without a draft, the release body starts empty.
 
-## Sign and push just this tag
+## Sign, verify and push one tag
 
-The authorised signer runs these commands with their [configured signing key](signers.md). Set `tag` and `commit` to the chosen tag name and full commit ID. Check that `origin` is the intended repository.
+Set `tag` and `commit` to the chosen tag name and full commit ID. With your [configured signing key](signers.md), run:
 
 ```bash
 git show --no-patch --oneline "$commit"
@@ -19,24 +24,39 @@ git -c gpg.ssh.allowedSignersFile="$PWD/.github/release-signers" verify-tag "$ta
 git rev-parse "$tag^{commit}"
 ```
 
-For SSH tags, the verification command uses this checkout's allowed-signers file. For GPG tags, Git uses your local public keyring. The workflow will verify the tag independently against the pinned default-branch files. Compare the displayed commit ID with your chosen ID. If a tool supplies a Markdown tag message, use `git tag -s --cleanup=verbatim -F notes.md "$tag" "$commit"` **in place of** the tag creation command above. This preserves lines beginning with `#`. The human signer handles any passphrase prompt.
+Verification uses this checkout's allowed-signers file for SSH or your local public keyring for GPG. Confirm the signer fingerprint and that the printed ID equals `commit`. The workflow verifies against pinned default-branch signer files.
 
-After these checks pass, push the single ref.
+If a tool supplies a Markdown tag message, replace the tag creation command with:
+
+```bash
+git tag -s --cleanup=verbatim -F notes.md "$tag" "$commit"
+```
+
+`--cleanup=verbatim` preserves lines beginning with `#`. Enter any signing passphrase yourself. Stop if verification fails or the commit differs.
+
+After checking `origin` once more, push only this ref:
 
 ```bash
 git push origin "refs/tags/$tag"
 ```
 
-## Decide at the PyPI gate
+Your release-tag rules prevent replacing or deleting the pushed tag. Different release bytes require a new version and tag.
 
-1. Open Actions on the target repository. Find both the CI push run and the release run for the tag. CI must pass on the tagged commit, including tests against its built wheel.
-2. Follow `origin-check`, the attested build, `publish-testpypi` and `verify-testpypi`. For a new TestPyPI project, this staging upload creates it through the configured pending publisher. Open the version on TestPyPI and compare its filenames with the run. The verifier checks downloaded bytes, both kinds of provenance and installation before the PyPI gate can open. If a job fails, use [Recover a failed release](recover.md).
-3. When `publish-pypi` waits for review, check the repository, tag, commit, staging result and intended production version again. An authorised reviewer approves **this deployment** if those details agree. A team that prevents self-review needs another reviewer. Reject a release that should not ship. A replacement requires a new tag.
+## Inspect staging and approve this run
 
-## Confirm what shipped
+1. Open Actions and find the tag's CI push run and release run. Check their repository, tag and full commit. CI must pass its wheel tests.
+2. Follow `origin-check`, the attested `build`, `publish-testpypi` and `verify-testpypi`. Confirm successful digest, build-attestation, publisher-provenance and installation checks. Compare TestPyPI's distribution filenames with the run. For a new project, this upload creates it through its pending publisher.
+3. When `publish-pypi` waits for review, recheck the repository, tag, full commit, version and successful staging jobs in **this release run**. Select `pypi` and **Approve and deploy** if you intend to publish those files. You can approve your own solo run. With self-review disabled, another reviewer must approve.
 
-Wait for `publish-pypi`, `verify-pypi` and `github-release`. Open the version on PyPI and the published GitHub release for the tag. Compare the two distribution filenames and their SHA-256 digests with the builder outputs. The GitHub release must also carry the SBOM, three Sigstore bundles and two PyPI provenance files. Inspect the [eight expected asset names](../reference/workflows.md#github-release-assets). For an immutable release, check that the final job passed its release verification.
+Reject a deployment that should not ship. If any job fails, use [Recover a failed release](recover.md) before approving or retrying.
 
-Alpha, beta, release candidate and development versions appear as prereleases and cannot claim the latest flag. For final versions, including plain post-releases, the workflow lets GitHub select the latest release under its legacy policy.
+## Confirm both destinations
 
-Report the version and destinations that passed. If PyPI accepted the files but GitHub verification failed, say so explicitly. Operators then know which recovery action is still needed.
+Wait for `publish-pypi`, `verify-pypi` and `github-release` to pass:
+
+- On PyPI, compare the version, both filenames and SHA-256 digests with builder outputs. Confirm `verify-pypi` passed its digest, build-attestation, publisher-provenance and installation checks.
+- On GitHub, check the [eight expected assets](../reference/workflows.md#github-release-assets): the sdist, wheel, SBOM, three Sigstore bundles and two PyPI provenance files. Confirm that the asset-digest check and final publication step passed. For an immutable release, the final step must also pass `gh release verify`.
+
+Check the expected [prerelease and latest flags](../reference/workflows.md#github-release-assets).
+
+Report the version and destinations that passed, with any failed or unavailable checks. If PyPI succeeded but GitHub verification failed, state that explicitly and follow [recovery](recover.md).

@@ -1,17 +1,16 @@
 # Test a pipeline change
 
-Choose checks that exercise the claim your change affects. An action-pin update needs a syntax check, and an action that publishes attestations also needs a hosted run to establish that the new pin can publish them.
+Use the smallest set of checks that exercises the behaviour you changed. Run local checks first, then use a hosted run when the claim depends on GitHub or a package index. An adopting project does not need the full kit regression campaign for each update.
 
-| Change or claim | What to run |
-| --- | --- |
-| Every update | Parse all three workflows, run the portable tests and lint the changed YAML. Check duplicated pin values against the [configuration reference](../reference/configuration.md). |
-| A shell step, API response check or recovery rule | Run the affected step with an input it must accept and one it must reject. Check the failed step and the resulting side effects. |
-| Repository protection or signers | Run the settings tests, then the read-only audit against the named deployment with an authorised administrator account. |
-| OIDC, attestation identity, index publication, approval, hosted permissions or service discovery | Test the affected behaviour on the actual service. Use the [TestPyPI campaign](full-campaign.md) for release paths. |
+| Level | Use it for | Completion check |
+| --- | --- | --- |
+| Quick | Every kit or installed-workflow update | The source suite passes and the changed workflows pass lint. |
+| Targeted | A changed shell step, API check, signer rule or recovery path | An accepted input succeeds and a rejected input fails at the intended guard. |
+| Hosted | OIDC, attestation identity, index publication, environment approval, runner permissions or service discovery | The affected behaviour succeeds on the actual service. Local doubles cannot establish these claims. |
 
 ## Run the quick checks
 
-From the kit checkout on Linux, use Python 3.11 or later, Bash, Git, GNU coreutils and `patch`. The kit's locked documentation environment includes PyYAML. Use it for the local tests.
+Use a Git checkout of the kit on Linux, with Python 3.11 or later, Bash, Git, GNU coreutils, `patch` and `uv`. Run these commands from the kit root. The locked documentation environment supplies PyYAML.
 
 ```bash
 uv sync --locked --group docs
@@ -19,17 +18,31 @@ source .venv/bin/activate
 python3 tools/quick_checks.py
 ```
 
-Expect three workflows to parse, followed by passing unit and workflow-step tests. The last lines tell you which linters ran. With `actionlint` and `zizmor` on `PATH`, require both with `python3 tools/quick_checks.py --require-linters`. The command runs zizmor offline. It filters actionlint's diagnostic for the `$/` reusable-workflow form on the templates, then lints an expanded temporary deployment copy without that exception. If your installed actionlint accepts the original form, also run it on the template without the filter:
+Expect three workflows to parse and all unit and workflow-step tests to pass. The last lines identify which linters ran. Install `actionlint` and `zizmor` on `PATH` and require both when changing workflows:
+
+```bash
+python3 tools/quick_checks.py --require-linters
+```
+
+A `SKIP` is an unchecked item. The command runs zizmor offline. For actionlint versions that reject the `$/` self-repository workflow form, it filters that diagnostic on the raw templates, then checks an expanded disposable deployment copy without the exception. When actionlint accepts the form, also check the raw templates without the filter:
 
 ```bash
 actionlint template/_github/workflows/*.yml
 ```
 
-Tests for maintenance configuration count the occurrences that Renovate can match. Compare the actual pin values and action SHAs across all three workflows yourself. For a change to deployed protections, run `python3 tools/check_repo.py --repo OWNER/REPO`. Read each finding and the unchecked items. This command reads the chosen repository's live configuration.
+For Python tool or test changes, also run the following with Ruff and Pyright available. Pyright uses the project's `.venv`, which must contain PyYAML.
 
-### Check an adopting project's files
+```bash
+ruff check tools tests
+ruff format --check tools tests
+pyright
+```
 
-When the update is in an adopting repository, start with the kit checkout at the recorded baseline or proposed upstream revision. Run its quick suite there. Then run both linters in the adopting project checkout against the installed workflows. Adjust the paths to match the deployment notes. Include each affected workflow if the project split its CI across files.
+For pin changes, compare actual SHAs and duplicated values across all three workflows against [Configuration and pins](../reference/configuration.md). The maintenance tests count Renovate matches, but do not establish that duplicated values agree.
+
+### Check the installed files as well
+
+For an adopting project, run the source suite in a separate kit checkout at the recorded baseline or proposed upstream revision. Then lint the actual installed workflows in the adopting checkout. Include any files across which the project split its CI:
 
 ```bash
 workflows=(.github/workflows/{build,ci,release}.yml)
@@ -37,98 +50,321 @@ actionlint "${workflows[@]}"
 zizmor --offline "${workflows[@]}"
 ```
 
-If actionlint reports only the unsupported `$/` form, repeat with `-ignore 'reusable workflow call "\$/'`. Expand a disposable copy and run actionlint on it without the exception to check the reusable workflow calls. Review findings against the project's intended protections before handing over the update.
+If actionlint rejects only the `$/` form, repeat with `-ignore 'reusable workflow call "\$/'`. Then copy the installed workflows into a disposable Git repository and expand them there to check the calls without that exception. Set `kit` to the absolute kit checkout path and run this from the adopting checkout:
 
-Point the targeted step tests at those installed files as shown below. A passing test against an unchanged kit checkout says nothing about a local merge error.
+```bash
+copy=$(mktemp -d)
+git init --quiet "$copy"
+mkdir -p "$copy/.github/workflows"
+cp "${workflows[@]}" "$copy/.github/workflows/"
+for workflow in "$copy"/.github/workflows/*.yml; do
+  python3 "$kit/tools/expand_anchors.py" "$workflow"
+done
+(cd "$copy" && actionlint .github/workflows/*.yml)
+```
 
-## Run one step with two inputs
+The expander rewrites its argument in place. Keep the original installed files and normal templates intact. Point targeted tests at those installed files too. A passing test against an unchanged template cannot detect a local merge error.
 
-This example runs the release workflow's actual tag parser. Use Bash in the kit root. The parser needs no network access or GitHub credentials.
+<span id="lint-a-generated-testpypi-only-copy"></span>
+
+??? example "Lint a generated TestPyPI-only copy"
+
+    This exception is only for the test adaptation generated by `prepare_testpypi_only.py`. The normal template must pass without a constant-false exception. From the kit root, create a new destination and inspect the release diff:
+
+    ```bash
+    lab=$(mktemp -d)
+    python3 tools/prepare_testpypi_only.py "$lab/hosted"
+    diff -u template/_github/workflows/release.yml \
+      "$lab/hosted/.github/workflows/release.yml"
+    ```
+
+    A diff exit status of 1 is expected. Confirm that only `publish-testpypi` and `verify-testpypi` have the generated `if: false` conditions and that the publishing leg targets TestPyPI. Actionlint 1.7.12 rejects those deliberate conditions as well as `$/`. On this generated copy only, allow these two diagnostics:
+
+    ```bash
+    actionlint -ignore 'reusable workflow call "\$/' \
+      -ignore 'constant expression "false" in condition' \
+      "$lab/hosted"/.github/workflows/*.yml
+    zizmor --offline "$lab/hosted"/.github/workflows/*.yml
+    ```
+
+    Check an expanded second copy with only the constant-false allowance:
+
+    ```bash
+    cp -R "$lab/hosted" "$lab/expanded"
+    git init --quiet "$lab/expanded"
+    for workflow in "$lab/expanded"/.github/workflows/*.yml; do
+      python3 tools/expand_anchors.py "$workflow"
+    done
+    (cd "$lab/expanded" && actionlint \
+      -ignore 'constant expression "false" in condition' .github/workflows/*.yml)
+    ```
+
+    Expect no other actionlint findings and a successful offline zizmor check. Investigate unrelated findings rather than extending the filters. Do not copy these exceptions into the normal workflow or a general lint configuration.
+
+## Exercise the changed control
+
+Run one input that must succeed and one that must fail. Check the specific output or error and any resulting side effects. An unrelated error or a generic nonzero exit does not establish that the intended guard worked.
+
+The recipes below run from the kit root with its Python environment active. Set `workflow` once to the file you are testing:
+
+```bash
+workflow="$PWD/template/_github/workflows/release.yml"
+# For a deployment, use its actual installed file instead:
+# workflow=/absolute/path/to/project/.github/workflows/release.yml
+```
+
+### Check the tag parser
+
+This step needs no network or credentials:
 
 ```bash
 state=$(mktemp -d)
-workflow=template/_github/workflows/release.yml
 STATE="$state" python3 tools/runstep.py "$workflow" origin-check tag \
   TAG=v1.2rc3 GITHUB_REF=refs/tags/v1.2rc3 GH_TOKEN=fixture DEFAULT_BRANCH=main
 cat "$state/outputs"
 ```
 
-Expect `version=1.2rc3` and `prerelease=true`. Run the same step with a leading zero in the version:
+Expect `version=1.2rc3` and `prerelease=true`. Then try a leading zero:
 
 ```bash
 STATE="$(mktemp -d)" python3 tools/runstep.py "$workflow" origin-check tag \
   TAG=v01.2 GITHUB_REF=refs/tags/v01.2 GH_TOKEN=fixture DEFAULT_BRANCH=main
 ```
 
-Expect a nonzero exit and a message containing `not v + a canonical PEP 440 version`. If the failure occurs before that message, fix the test inputs before drawing a conclusion about the parser.
+Expect a nonzero exit and `not v + a canonical PEP 440 version`. If it fails earlier, fix the fixture before assessing the parser.
 
-## Check the tag object name
+### Select the other affected checks
 
-The campaign's name-mismatch case checks whether a tag ref has been made to point at an annotated object created for another name. Use Bash and Python with PyYAML. Start in the kit root. This recipe creates a disposable repository with no push remote and an unsigned annotated tag. Both refs deliberately point at the same object.
-
-```bash
-(
-  set -eu
-  kit=$PWD
-  lab=$(mktemp -d)
-  git init --quiet --initial-branch=main "$lab/repo"
-  git -C "$lab/repo" -c user.name='Local fixture' \
-    -c user.email=fixture@example.invalid -c commit.gpgSign=false \
-    commit --quiet --allow-empty -m 'Tag object fixture'
-  commit=$(git -C "$lab/repo" rev-parse HEAD)
-  git -C "$lab/repo" -c user.name='Local fixture' \
-    -c user.email=fixture@example.invalid -c tag.gpgSign=false \
-    tag -a v1.2.0 -m 'Local annotated object'
-  git -C "$lab/repo" update-ref refs/remotes/origin/main "$commit"
-  object=$(git -C "$lab/repo" rev-parse refs/tags/v1.2.0)
-  git -C "$lab/repo" update-ref refs/tags/v1.2.1 "$object"
-
-  workflow="$kit/template/_github/workflows/release.yml"
-  step='Check the tag is annotated, points to the built commit, and is on the default branch'
-  STATE="$lab/control" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
-    TAG=v1.2.0 DEFAULT_BRANCH=main GH_TOKEN=fixture \
-    GITHUB_SHA="$commit" WORKDIR="$lab/repo"
-  echo 'PASS matching tag object name'
-
-  status=0
-  STATE="$lab/mismatch" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
-    TAG=v1.2.1 DEFAULT_BRANCH=main GH_TOKEN=fixture \
-    GITHUB_SHA="$commit" WORKDIR="$lab/repo" > "$lab/mismatch.log" 2>&1 || status=$?
-  test "$status" -ne 0
-  grep -F 'replayed signed tag' "$lab/mismatch.log"
-  echo 'PASS renamed ref rejected'
-)
-```
-
-The local `origin/main` tracking ref supplies the ancestry check without configuring a remote. The matching-name control must succeed before the second invocation counts as a test of the mismatch. For `v1.2.1`, expect the error to say that the object is named `v1.2.0` and include `replayed signed tag`. A different error or a generic nonzero exit does not establish that this guard worked.
-
-This step checks the object's type, embedded name, peeled commit and default-branch ancestry. Signature verification is a later step and is not exercised here. Do not push these refs or count this local check as a hosted signing test.
-
-## Exercise the control you changed
-
-| Control | Passing case | Rejected case and how to run it |
+| Control | Command and prerequisites | Expected result |
 | --- | --- | --- |
-| CI wheel comparison | CI's downloaded wheel matches the build digest. | A different wheel or no CI run fails. Run `python3 -m unittest discover -s tests -p test_portable_steps.py -v`. |
-| Repository settings | All required controls and expected signer checksum are present. | Missing controls produce findings. An invalid target is rejected before the API call. Run `python3 -m unittest discover -s tests -p test_repo_settings.py -v`. |
-| Draft selection and immutable verification | Matching assets on the selected release pass. A transient verification failure can recover before the deadline. | A wrong asset digest, an unexpected upload destination or verification past the deadline must fail. Run `python3 tools/check_release_drafts.py` with `jq` and GNU `timeout` installed. This is separate from the quick suite. |
-| Index hash rule | In a directory containing test distributions, serve matching bytes with `python3 tools/miniindex.py DIR 8080`. Use `http://127.0.0.1:8080` as the step's `INDEX`. A matching file is skipped and an absent file is selected. | Change one local file without changing its expected digest. The same filename with different bytes must stop publication. Use a fresh work directory and the values required by the chosen step. |
+| CI wheel comparison and environment checks in the kit | `python3 -m unittest discover -s tests -p test_portable_steps.py -v` | A matching wheel passes. Different wheel bytes and a missing CI run fail at their respective checks. The suite also exercises tag and environment guards. |
+| Repository settings | `python3 -m unittest discover -s tests -p test_repo_settings.py -v` | Required settings and expected signer checksums pass. Missing controls produce findings. An invalid target is rejected before an API call. |
+| Draft selection and immutable verification | `python3 tools/check_release_drafts.py "$workflow"`, with `jq` and GNU `timeout` | Matching assets pass. Visible duplicate releases, a hidden upload destination and corrupt digests fail before publication. Transient verification failure recovers, but verification beyond the deadline fails. |
+| Live repository protections or signer checksum | `python3 tools/check_repo.py --repo OWNER/REPO`, with `gh` authenticated as an authorised administrator | The read-only audit reports each checked control and any unchecked items. Inspect the named deployment's remaining settings manually. |
 
-For a new case, copy the setup in `tests/test_portable_steps.py`. Supply the workflow's expression values, use a fresh state directory and assert the output or error that identifies the control. To check a deployed workflow, pass its path to `runstep.py`. Running the kit's quick suite alone always tests the kit template.
+The draft checker is separate from the quick suite and accepts an installed workflow path. It tests API responses through the local `gh` double, including a shortened disposable copy for timeout cases. It does not establish that GitHub has made a release immutable.
 
-## Inspect the job graph with act
+For a new step case, copy the fixture setup in `tests/test_portable_steps.py`. Supply every expression-valued environment input, use a fresh state/work directory and assert the guard's specific output. Pass the installed workflow path to `runstep.py` when checking a deployment.
 
-If your version of act rejects the template's anchors or `$/` form, expand a temporary copy before listing its CI jobs. The expander edits its argument in place.
+<span id="check-the-tag-object-name"></span>
 
-```bash
-copy=$(mktemp -d)
-mkdir -p "$copy/.github/workflows"
-cp template/_github/workflows/*.yml "$copy/.github/workflows/"
-for workflow in "$copy"/.github/workflows/*.yml; do
-  python3 tools/expand_anchors.py "$workflow"
-done
-(cd "$copy" && act push --list -W .github/workflows/ci.yml)
-```
+??? example "Check tag object name replay"
 
-The listing checks what act can parse. For host-mode experiments the kit supplies checkout, setup-uv and artifact stubs in `tests/stubs/`. Give the checkout stub an empty work directory and set `ACT_SRC` to the fixture repository. Use `-P ubuntu-latest=-self-hosted --no-skip-checkout` and map the pinned checkout action to the stub with `--local-repository`. This makes act run the stub in its job workspace. The stub clones the fixture and refuses an occupied directory. The stubs use local files in place of Actions services. Use GitHub to check job permissions and approvals. Attestation verification also needs the real service. [act usage guide](https://nektosact.com/usage/index.html)
+    The campaign's name-mismatch case checks whether a tag ref has been made to point at an annotated object created for another name. Use Bash and Python with PyYAML. Start in the kit root with `workflow` set as above. This recipe creates a disposable repository with no push remote and an unsigned annotated tag. Both refs deliberately point at the same object.
 
-State which controls passed, failed or were skipped. When using checks from an upstream kit revision, identify the workflow and pins they exercised and compare them to the deployed copy. Run any case that a local adaptation changes. A single failed step usually needs a targeted rerun before another hosted campaign.
+    ```bash
+    (
+      set -eu
+      kit=$PWD
+      workflow=$(realpath "$workflow")
+      lab=$(mktemp -d)
+      git init --quiet --initial-branch=main "$lab/repo"
+      git -C "$lab/repo" -c user.name='Local fixture' \
+        -c user.email=fixture@example.invalid -c commit.gpgSign=false \
+        commit --quiet --allow-empty -m 'Tag object fixture'
+      commit=$(git -C "$lab/repo" rev-parse HEAD)
+      git -C "$lab/repo" -c user.name='Local fixture' \
+        -c user.email=fixture@example.invalid -c tag.gpgSign=false \
+        tag -a v1.2.0 -m 'Local annotated object'
+      git -C "$lab/repo" update-ref refs/remotes/origin/main "$commit"
+      object=$(git -C "$lab/repo" rev-parse refs/tags/v1.2.0)
+      git -C "$lab/repo" update-ref refs/tags/v1.2.1 "$object"
+
+      step='Check the tag is annotated, points to the built commit, and is on the default branch'
+      STATE="$lab/control" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
+        TAG=v1.2.0 DEFAULT_BRANCH=main GH_TOKEN=fixture \
+        GITHUB_SHA="$commit" WORKDIR="$lab/repo"
+      echo 'PASS matching tag object name'
+
+      status=0
+      STATE="$lab/mismatch" python3 "$kit/tools/runstep.py" "$workflow" origin-check "$step" \
+        TAG=v1.2.1 DEFAULT_BRANCH=main GH_TOKEN=fixture \
+        GITHUB_SHA="$commit" WORKDIR="$lab/repo" > "$lab/mismatch.log" 2>&1 || status=$?
+      test "$status" -ne 0
+      grep -F 'replayed signed tag' "$lab/mismatch.log"
+      echo 'PASS renamed ref rejected'
+    )
+    ```
+
+    The local `origin/main` tracking ref supplies the ancestry check without configuring a remote. The matching-name control must succeed before the second invocation counts as a test of the mismatch. For `v1.2.1`, expect the error to say that the object is named `v1.2.0` and include `replayed signed tag`. A different error or a generic nonzero exit does not establish that this guard worked.
+
+    This step checks the object's type, embedded name, peeled commit and default-branch ancestry. Signature verification is a later step and is not exercised here. Do not push these refs or count this local check as a hosted signing test.
+
+??? example "Run CI-wheel cases against an installed workflow"
+
+    Run the existing CI-wheel cases against the selected workflow rather than the kit constant. This uses the suite's local `gh` double and needs no credentials:
+
+    ```bash
+    python3 - "$workflow" <<'PYCODE'
+    import sys
+    import unittest
+    from pathlib import Path
+    sys.path.insert(0, str(Path("tests").resolve()))
+    import test_portable_steps as steps
+    steps.WORKFLOW = Path(sys.argv[1]).resolve()
+    names = [
+        "test_ci_wheel_bytes_match",
+        "test_ci_wheel_mismatch_fails",
+        "test_ci_missing_run_fails",
+    ]
+    suite = unittest.TestSuite(steps.PortableStepTests(name) for name in names)
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    raise SystemExit(not result.wasSuccessful())
+    PYCODE
+    ```
+
+    Expect three passing tests. They assert success for matching bytes and the specific `tested a different` and `no CI run` failures. If your adaptation renamed the job or step, adjust the fixture to that interface before using its result.
+
+??? example "Exercise the index hash rule locally"
+
+    Use Python, PyYAML, `curl` and `jq`. This fixture serves two arbitrary files as distributions. It tests selection by filename and bytes, without building or uploading a package. Choose a free local port, then run in Bash:
+
+    ```bash
+    (
+      set -eu
+      kit=$PWD
+      workflow=$(realpath "$workflow")
+      lab=$(mktemp -d)
+      port=8080
+      mkdir -p "$lab/index" "$lab/original"
+      sdist=dummy-1.0.tar.gz
+      wheel=dummy-1.0-py3-none-any.whl
+      printf 'sdist fixture\n' > "$lab/original/$sdist"
+      printf 'wheel fixture\n' > "$lab/original/$wheel"
+      cp "$lab/original/$sdist" "$lab/index/"
+      python3 tools/miniindex.py "$lab/index" "$port" &
+      server=$!
+      trap 'kill "$server"; wait "$server" 2>/dev/null || true' EXIT
+      ready=false
+      for attempt in {1..20}; do
+        if curl -fsS "http://127.0.0.1:$port/pypi/dummy/1.0/json" > /dev/null; then
+          ready=true
+          break
+        fi
+        sleep 0.1
+      done
+      test "$ready" = true
+
+      for case in matching mismatch; do
+        work="$lab/$case"
+        mkdir -p "$work/dist"
+        cp "$lab/original/"* "$work/dist/"
+        if [ "$case" = mismatch ]; then
+          printf 'different bytes\n' > "$work/dist/$sdist"
+        fi
+        status=0
+        STATE="$lab/state-$case" python3 tools/runstep.py "$workflow" \
+          publish-testpypi rule WORKDIR="$work" \
+          GH_TOKEN=fixture INDEX="http://127.0.0.1:$port" \
+          UPLOAD_URL=unused CI_RUNS=unused VERSION=1.0 \
+          SDIST="$sdist" SDIST_SHA256=unused WHEEL="$wheel" WHEEL_SHA256=unused \
+          > "$lab/$case.log" 2>&1 || status=$?
+        if [ "$case" = matching ]; then
+          test "$status" -eq 0
+          grep -F 'already on the index with the same sha256, skipped' "$lab/$case.log"
+          grep -F "$wheel: upload" "$lab/$case.log"
+          test -f "$work/upload/$wheel"
+          test -f "$work/dist/$sdist"
+          grep -Fx 'upload=true' "$lab/state-$case/outputs"
+        else
+          test "$status" -ne 0
+          grep -F 'is on the index with a different sha256' "$lab/$case.log"
+          test -z "$(ls -A "$work/upload")"
+        fi
+      done
+    )
+    ```
+
+    The matching sdist stays in `dist/` and the absent wheel moves to `upload/`. The mismatched sdist stops selection before the wheel moves. The mini-index supplies JSON listings and downloads, but has no Integrity API for PEP 740 verification.
+
+??? example "Exercise the tag-signature verifier with disposable keys"
+
+    Use a disposable local repository with no push remote. This check runs the same signature-verification step as the workflow and leaves the verifier's approved files unchanged for the rejected-key case. It does not test checksum retrieval or hosted signing.
+
+    Set `kit` to the absolute kit checkout path and `workflow` to the absolute template or installed release workflow. The Python environment needs PyYAML. You also need Git, `ssh-keygen` for SSH, or `gpg` for GPG. Create the fixture in Bash:
+
+    ```bash
+    lab=$(mktemp -d)
+    git init --quiet --initial-branch=main "$lab/repo"
+    git -C "$lab/repo" -c user.name='Local fixture' \
+      -c user.email=fixture@example.invalid -c commit.gpgSign=false \
+      commit --quiet --allow-empty -m 'Signer fixture'
+    mkdir -p "$lab/repo/.github"
+    ```
+
+    Choose a signing format. These disposable keys have no passphrase and must never be used outside this fixture.
+
+    === "SSH"
+
+        ```bash
+        ssh-keygen -q -t ed25519 -N '' -f "$lab/approved"
+        ssh-keygen -q -t ed25519 -N '' -f "$lab/untrusted"
+        printf 'fixture@example.invalid %s\n' "$(cat "$lab/approved.pub")" \
+          > "$lab/repo/.github/release-signers"
+        git -C "$lab/repo" -c gpg.format=ssh -c user.signingkey="$lab/approved" \
+          -c user.name='Local fixture' -c user.email=fixture@example.invalid \
+          tag -s signer-check -m 'Local signer check'
+        git -C "$lab/repo" -c gpg.format=ssh -c user.signingkey="$lab/untrusted" \
+          -c user.name='Local fixture' -c user.email=fixture@example.invalid \
+          tag -s signer-check-untrusted -m 'Untrusted local signer check'
+        ```
+
+    === "GPG"
+
+        ```bash
+        mkdir -m 700 "$lab/gnupg"
+        GNUPGHOME="$lab/gnupg" gpg --batch --pinentry-mode loopback --passphrase '' \
+          --quick-generate-key 'Approved fixture <approved@example.invalid>' ed25519 sign 1d
+        GNUPGHOME="$lab/gnupg" gpg --batch --pinentry-mode loopback --passphrase '' \
+          --quick-generate-key 'Untrusted fixture <untrusted@example.invalid>' ed25519 sign 1d
+        GNUPGHOME="$lab/gnupg" gpg --armor --export approved@example.invalid \
+          > "$lab/repo/.github/release-signers.asc"
+        GNUPGHOME="$lab/gnupg" git -C "$lab/repo" -c gpg.format=openpgp \
+          -c user.signingkey=approved@example.invalid -c user.name='Local fixture' \
+          -c user.email=fixture@example.invalid \
+          tag -s signer-check -m 'Local signer check'
+        GNUPGHOME="$lab/gnupg" git -C "$lab/repo" -c gpg.format=openpgp \
+          -c user.signingkey=untrusted@example.invalid -c user.name='Local fixture' \
+          -c user.email=fixture@example.invalid \
+          tag -s signer-check-untrusted -m 'Untrusted local signer check'
+        ```
+
+    Run the verifier against both tags. Their names deliberately fall outside the release trigger:
+
+    ```bash
+    state=$(mktemp -d)
+    mkdir -p "$state/tmp/signers/.github"
+    cp "$lab/repo"/.github/release-signers* "$state/tmp/signers/.github/"
+    STATE="$state" python3 "$kit/tools/runstep.py" "$workflow" \
+      origin-check 'Verify the tag signature against the pinned signers' \
+      TAG=signer-check DEFAULT_BRANCH=main GH_TOKEN=unused WORKDIR="$lab/repo"
+    STATE="$state" python3 "$kit/tools/runstep.py" "$workflow" \
+      origin-check 'Verify the tag signature against the pinned signers' \
+      TAG=signer-check-untrusted DEFAULT_BRANCH=main GH_TOKEN=unused WORKDIR="$lab/repo"
+    ```
+
+    The approved tag must exit zero. SSH names the matched principal, and GPG prints `VALIDSIG`. The untrusted tag must exit nonzero: SSH reports no matching principal, while GPG reports that it cannot check the signature because the public key is absent. Repeat for each format the project uses. Never push the rehearsal tags.
+
+??? example "Inspect the job graph with act"
+
+    If your version of act rejects the template's anchors or `$/` form, expand a temporary copy before listing its CI jobs. The expander edits its argument in place.
+
+    ```bash
+    copy=$(mktemp -d)
+    mkdir -p "$copy/.github/workflows"
+    cp template/_github/workflows/*.yml "$copy/.github/workflows/"
+    for workflow in "$copy"/.github/workflows/*.yml; do
+      python3 tools/expand_anchors.py "$workflow"
+    done
+    (cd "$copy" && act push --list -W .github/workflows/ci.yml)
+    ```
+
+    The listing checks what act can parse. For host-mode experiments the kit supplies checkout, setup-uv and artifact stubs in `tests/stubs/`. Give the checkout stub an empty work directory and set `ACT_SRC` to the fixture repository. Use `-P ubuntu-latest=-self-hosted --no-skip-checkout` and map the pinned checkout action to the stub with `--local-repository`. This makes act run the stub in its job workspace. The stub clones the fixture and refuses an occupied directory. The stubs use local files in place of Actions services. Use GitHub to check job permissions and approvals. Attestation verification also needs the real service. [act usage guide](https://nektosact.com/usage/index.html)
+
+## Use hosted checks where the claim needs them
+
+For an installed pipeline, test only the affected service behaviour in an authorised repository. Normal adoption finishes preparation, then uses an [intended first release](../tutorials/first-release.md) to validate publication. Settings, credentials, signing, pushes and publication remain under the project's usual human control. Branches and PRs follow the project's process.
+
+For broader kit regression, select cases from [Run the full TestPyPI campaign](full-campaign.md) before starting. Use separate dummy repository and package identities. Hosted publication consumes tags and versions, and immutable releases permanently retain their assets. The campaign is optional maintenance work, not the next compulsory step after every installation or update.
+
+Stop when the selected checks are complete. Briefly state the kit revision and installed files tested, which controls passed or failed, which linters ran and which service checks remain untested. Distinguish a prepared deployment from one whose TestPyPI or production publication was exercised. A failed step usually needs a targeted rerun before another campaign. No evidence archive is required.
