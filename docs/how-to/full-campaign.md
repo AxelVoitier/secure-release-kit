@@ -31,8 +31,8 @@ For maintenance of the original kit, reuse its existing test repository with the
 
     Expect a diff in `release.yml` only. Both staging jobs have `if: false`. The gated `publish-pypi` job depends on origin and build, checks the CI wheel and uploads to `https://test.pypi.org/legacy/`. Its verifier reads `https://test.pypi.org`. A diff exit status of 1 is normal when it shows these changes. Lint the generated copy using the [narrow TestPyPI-only allowance](test.md#lint-a-generated-testpypi-only-copy). That allowance covers these deliberately false conditions, not unrelated lint findings or the normal template.
 
-2. Install **the generated workflows** under `.github/workflows/` in the test repository. Preserve existing signers and project settings. For a new dummy package, start with `tests/fixture/`. Its supplied licence is MIT. Choose the licence for your test package and make its `project.license`, source/test SPDX headers and bundled `LICENSE` text agree. Change `project.name` and the distribution lookup in `src/release_pipeline_dummy/__init__.py` to your TestPyPI name. In `pyproject.toml`, set `packages = ["src/release_pipeline_dummy"]` under `[tool.hatch.build.targets.wheel]` so Hatchling still includes that module. Keep the installed-wheel test. Adjust CI's branch trigger if the default branch differs from `main`.
-3. Configure the [initial signer](../tutorials/install.md#4-add-your-public-signing-key) and both protected environments. Read back each environment and confirm exactly one deployment-ref policy, of type `tag` and named `v*`, with no branch policy or extra tag policy. The environment **named `pypi` in GitHub** needs a reviewer and administrator bypass disabled. On **TestPyPI**, register the GitHub owner, repository, `release.yml` and that `pypi` environment as the trusted publisher. An existing project owner can add the publisher. For a new name, use a pending publisher and verify ownership after the first successful publish. Keep production PyPI out of this fixture. [Pending trusted publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+2. Install **the generated workflows** under `.github/workflows/` in the test repository. For a new dummy package, start with `tests/fixture/`. Its supplied licence is MIT. Choose the licence for your test package and make its `project.license`, source/test SPDX headers and bundled `LICENSE` text agree. Change `project.name` and the distribution lookup in `src/release_pipeline_dummy/__init__.py` to your TestPyPI name. In `pyproject.toml`, set `packages = ["src/release_pipeline_dummy"]` under `[tool.hatch.build.targets.wheel]` so Hatchling still includes that module. Keep the installed-wheel test. Adjust CI's branch trigger if the default branch differs from `main`.
+3. Configure the [initial signer](../tutorials/install.md#4-add-your-public-signing-key) and both protected environments. Read back each environment and confirm exactly one deployment-ref policy, of type `tag` and named `v*`, with no branch policy or extra tag policy. The environment **named `pypi` in GitHub** needs a reviewer and administrator bypass disabled. On **TestPyPI**, register the GitHub owner, repository, `release.yml` and that `pypi` environment as the trusted publisher. An existing project owner can add the publisher. For a new name, use a pending publisher and verify ownership after the first successful publish. Keep production PyPI out of this fixture. See [Pending trusted publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
 4. Have the administrator review the changes, apply them through the test repository's normal process and run `python3 tools/check_repo.py --repo "$REPO"` from the kit checkout. Inspect default-branch protections and both tag rulesets, including their bypass lists. Confirm that default-branch CI builds the sdist, wheel and SBOM and passes its wheel tests. CI skips the three attestation jobs. Inspect the built sdist and wheel to confirm that their licence metadata and bundled text match your chosen licence.
 
 !!! note "What passes through the gate"
@@ -97,7 +97,7 @@ gh run view "$RUN_ID" --repo "$REPO" --json jobs \
 gh run rerun "$RUN_ID" --repo "$REPO" --job "$JOB_ID"
 ```
 
-Use the run ID and job ID from this attempt in the test repository. Each rerun uses the same tagged workflow revision. [GitHub CLI job reruns](https://cli.github.com/manual/gh_run_rerun)
+Use the run ID and job ID from this attempt in the test repository. Each rerun uses the same tagged workflow revision. See [GitHub CLI job reruns](https://cli.github.com/manual/gh_run_rerun).
 
 | Case | Cost | Action | Pass condition |
 | --- | --- | --- | --- |
@@ -177,10 +177,12 @@ An uninterrupted run demonstrates selection of a missing wheel when the sdist al
 
 Remove any temporary fixture changes and signer trust introduced by your selected cases through the test repository's normal review process. Compare its three workflows with a newly generated TestPyPI-only copy, accounting for intentional local adaptations. Read back the protected environments, signer checksum and tag rulesets. Keep test-only workflows confined to the test repository and temporary copy. Preserve published versions and tags.
 
-## Report the selected result and stop
+## Interpret the results
 
-Confirm that each selected case reached its intended check, then briefly report the kit revision and installed files tested, the cases that passed or failed, any fixture adaptations and the paths left untested. Distinguish preparation, exercised TestPyPI publication and remaining regression coverage. If a case failed at an earlier step, report it as incomplete rather than as a pass for the intended control. No evidence archive is required.
+A case passes only if it reaches and exercises its intended control. An earlier failure leaves that case incomplete. Record the kit revision, installed files, fixture adaptations and case results so later maintainers can tell which hosted behaviour was tested.
 
 A passing gated TestPyPI upload establishes the publisher identity for this repository and environment. Production PyPI, the ordinary staging-to-gate sequence and private or cross-repository deployments remain untested by this topology. A selected campaign's completion does not establish release readiness. If any known unresolved issues affect the kit or deployment, review them separately before deciding whether to release.
 
-Stop after the selected cases and their cleanup. Do not add refusal cases, fixture changes or extra releases without a new scope decision from the owner.
+??? note "Agent checks"
+
+    Preserve existing signers and unrelated project settings when preparing the fixture. Stop after the selected cases and their cleanup. Report cases that passed, failed or remained incomplete, distinguishing preparation from exercised publication. Obtain a new scope decision from the owner before adding cases, fixture changes or releases. An evidence archive is not required.

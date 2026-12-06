@@ -1,6 +1,6 @@
 # Apply upstream kit changes
 
-Compare the installed files and the requested upstream revision against your recorded kit baseline. That shared baseline distinguishes local adaptations from upstream changes. A direct comparison with the latest template can otherwise make a local security check look like an upstream deletion.
+Compare the installed files and the upstream revision you want to adopt against your kit baseline. That shared baseline distinguishes local adaptations from upstream changes. A direct comparison with the latest template can otherwise make a local security check look like an upstream deletion.
 
 ## 1. Find the baseline and fetch the requested revision
 
@@ -46,7 +46,7 @@ For a new file, inspect it at the new revision and check whether its destination
 
 ## 3. Check the source and the installed files
 
-Compare the final deployment with the notes. Preserve the build backend, cooldown, signer files, repository protections and trusted publishers. Recheck the reason for each [workflow adaptation](adapt.md). Check which files Renovate and Dependabot will scan after the update. Review any change to service permissions or automatic merging. [Configure notifications and scans](notifications.md)
+Check whether the update changes the build backend, cooldown, signer files, repository protections or trusted publishers. Recheck the reason for each [workflow adaptation](adapt.md). Check which files Renovate and Dependabot will scan after the update. Review any change to service permissions or automatic merging. See [Configure notifications and scans](notifications.md).
 
 Check out the selected revision in the disposable kit clone:
 
@@ -62,4 +62,8 @@ Use targeted checks for changed behaviour and a hosted check when the claim depe
 
 Once every upstream change is either applied or recorded as an intentional local difference, put the full value of `new`, the revised path map and the reasons for remaining differences in the project notes. For a partial update, keep the original baseline and describe the individual changes carried forward.
 
-Follow the project's usual review process. Finish with a brief account of what changed, which checks ran and what remains untested.
+Follow the project's usual review process.
+
+??? note "Agent checks"
+
+    Give the maintainer a brief account of the changes, checks run and hosted behaviour left untested. Record the reconciled baseline and local adaptations in the project's existing documentation.

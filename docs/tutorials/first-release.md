@@ -2,78 +2,70 @@
 
 Take an intended project version through TestPyPI, your approval and production publication. By the end, PyPI will serve your source distribution and wheel, and GitHub will carry the same files with their SBOM and provenance. You will see how the staging result gives you a concrete release to approve.
 
-Continue after [Install the pipeline](install.md), with its **prepared** checkpoint complete. This tutorial uses the same solo project, `mira/weather-report`. Replace its paths, repository, package name and version with yours. Choose a version you actually want people to install. No disposable production release is needed.
+Continue after [Install the pipeline](install.md). Replace `OWNER/REPO`, `/absolute/path/to/your-project`, the package name and the version below with your own values. Choose a version you actually want people to install. No disposable production release is needed.
 
-Use Bash, Git, Python 3 and your configured SSH or GPG signing key. Keep the same terminal open throughout. You need permission to create the release tag and to review the `pypi` deployment. In a team with self-review disabled, another designated reviewer performs the approval.
+Use Bash, Git, Python 3 and the SSH or GPG signing key configured during installation. Keep the same terminal open throughout. The `pypi` environment has an approval gate: one of its configured reviewers must approve the deployment before the workflow can publish to PyPI. If self-review is disabled, another reviewer must approve your run.
 
-## 1. Choose the remote commit and version
+Collapsed **Agent checks** are optional for a human following the tutorial. An **AI agent** must read and complete them to verify its own actions against the intended repository, release and approval scope.
 
-From your project checkout, inspect the actual remote and its default branch:
+## 1. Choose the commit and version
+
+Start on your up-to-date default branch. The usual choice is to release its current commit, `HEAD`, which the commands below will tag.
 
 ```bash
-cd "$HOME/src/weather-report"
-repo="mira/weather-report"
-package="weather-report"
+cd /absolute/path/to/your-project
+repo="OWNER/REPO"
+package="your-package"
 version="0.1.0"
 tag="v$version"
-git remote -v
-git ls-remote --symref origin HEAD
 ```
 
-Both `origin` URLs must identify your intended GitHub repository. The second command should show a line such as `ref: refs/heads/main HEAD`. Set `branch` to that branch name, rather than assuming it is `main`.
+For a static package version, update it in your project's metadata and merge that change first. For a Git-derived version, the signed tag supplies it. The builder checks that the source distribution's version matches the version from the tag.
 
-The tag must be lowercase `v` followed by the exact canonical PEP 440 version. For example, `0.1.0` becomes `v0.1.0`, and `1.4rc1` becomes `v1.4rc1`. Use suffixes such as `a1`, `b1`, `rc1`, `.post1` or `.dev1`, with no leading zeroes in numbers. Spellings such as `1.4-rc1` and local versions such as `1.4+local` are rejected.
+PyPI requires package versions to follow [PEP 440](https://peps.python.org/pep-0440/). The kit's default tag is lowercase `v` followed by the canonical version, such as `v0.1.0` or `v1.4rc1`. PyPI does not accept local versions such as `1.4+local`. If your project uses a different tag spelling, see [Use a different tag format](../how-to/adapt.md#use-a-different-tag-format).
 
-If your package has a static version, set it to your selected version in its normal metadata location and put that change on the default branch through your project's usual process. For a Git-derived version, the signed tag will supply it. The release builder checks that the sdist's `Version` field matches exactly.
-
-Fetch the branch and select its current remote commit:
-
-```bash
-branch="main"
-git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
-commit=$(git rev-parse "origin/$branch^{commit}")
-git show --no-patch --format=fuller "$commit"
-git show "$commit:pyproject.toml"
-```
-
-Check that this is the commit and package metadata you intend to release. Use this full commit ID in the remaining steps. Uncommitted files in your checkout will not be released.
-
-Check for an existing local or remote tag:
-
-```bash
-git tag --list "$tag"
-git ls-remote --tags origin "refs/tags/$tag"
-```
-
-Both should print no match. Stop if either command fails. Open the release history on [TestPyPI](https://test.pypi.org/project/weather-report/#history) and [PyPI](https://pypi.org/project/weather-report/#history), replacing `weather-report` in the address with your package name. Your intended version must be unused on both indexes. For a new name, a missing project page is expected.
-
-Do not reuse a version you previously uploaded and deleted: uploaded filenames cannot be reused. For a new project, confirm the pending publisher still names this package, repository, `release.yml` and the matching environment. A pending publisher does not reserve the project name. [Pending publishers create the project on first use](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
+Choose an unused tag and a version you have never uploaded to either TestPyPI or PyPI, including uploads you later deleted. For a new project, your pending publishers should name the package, repository, `release.yml` and matching environment configured during installation. They create the project on its first upload but do not reserve its name. See [PyPI's pending publisher guide](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for how this works.
 
 ??? info "Agent checks — release scope and identity"
 
-    Read every collapsed **Agent checks** section. Resolve the actual checkout, fetch/push origin URLs, repository identity, remote default branch and full selected commit. Check that the commit belongs to the fetched default-branch history and that the package metadata or VCS version configuration produces the intended version. Account for installed adaptations and pending preparation items.
+    Read every collapsed **Agent checks** section. Resolve the actual checkout, fetch/push origin URLs, repository identity, remote default branch and full selected commit. Account for installed adaptations and pending preparation items.
 
     Obtain the owner's explicit authorisation for this repository, commit, version and release scope before a tag push or publication. Installation authorisation does not cover a first release. Leave signing and passphrase entry to the authorised signer, and deployment approval to the designated reviewer. Do not start a hosted regression campaign or create extra releases.
 
+    Inspect the remote URLs and default branch:
 
-    Run the following machine checks as part of this section. Require successful commands, no matching tag and an HTTP 404 from each index. A network or API error leaves availability unknown.
+    ```bash
+    git remote -v
+    git ls-remote --symref origin HEAD
+    ```
 
-    Now check for an existing local or remote tag:
+    Both `origin` URLs must identify `repo`. Read the branch name from `ref: refs/heads/BRANCH HEAD`, then set `branch` below to that name. Fetch its history and capture the full commit ID selected for release:
+
+    ```bash
+    branch="main"
+    git fetch origin "refs/heads/$branch:refs/remotes/origin/$branch"
+    commit=$(git rev-parse 'HEAD^{commit}')
+    git merge-base --is-ancestor "$commit" "origin/$branch"
+    git show --no-patch --format=fuller "$commit"
+    git show "$commit:pyproject.toml"
+    ```
+
+    Require each command to succeed. Confirm the selected commit and package metadata with the owner. Check that the metadata or VCS version configuration produces the intended version. By default, the tag must be `v` plus the exact canonical PEP 440 version. Normalised spellings such as `1.4-rc1` are rejected in favour of `1.4rc1`, and local versions are rejected.
+
+    Check for an existing local or remote tag. Require successful commands and no match:
 
     ```bash
     (
       set -e
-      if git show-ref --verify --quiet "refs/tags/$tag"; then
-        echo "Local tag already exists: $tag" >&2
-        exit 1
-      fi
+      local_tags=$(git tag --list "$tag")
+      test -z "$local_tags" || { echo "Local tag already exists: $tag" >&2; exit 1; }
       remote_tag=$(git ls-remote --tags origin "refs/tags/$tag")
       test -z "$remote_tag" || { echo "Remote tag already exists: $tag" >&2; exit 1; }
       echo "Tag is unused: $tag"
     )
     ```
 
-    Check the version on **both** indexes. This only reads their APIs:
+    Check version availability on **both** indexes. Require HTTP 404 from each API. A network or API error leaves availability unknown:
 
     ```bash
     python3 - "$package" "$version" <<'PY'
@@ -95,69 +87,67 @@ Do not reuse a version you previously uploaded and deleted: uploaded filenames c
     PY
     ```
 
-    Continue only when the tag check succeeds and both index checks print `Version absent`. The checks do not establish that a previously deleted filename is reusable.
+    Continue only when the tag check succeeds and both index checks print `Version absent`. An absent version does not establish that a previously deleted filename is reusable. For a new project, also confirm both pending-publisher tuples.
 
 ## 2. Optionally prepare release notes
 
-On your repository's **Releases** page, choose **Draft a new release**. Under **Choose a tag**, enter the exact tag name, such as `v0.1.0`, and select **Create new tag**. Set **Target** to your default branch. Add your title and notes, then choose **Save draft**. Leave it unpublished and attach no assets. The next step creates and pushes the signed Git tag.
+You can draft your release notes in advance. On your repository's **Releases** page, choose **Draft a new release**. Under **Choose a tag**, enter the exact tag name, such as `v0.1.0`, and select **Create new tag**. Set **Target** to your default branch, then add your title and notes.
 
-You can skip this step. The workflow preserves a matching draft's notes or starts with an empty body. Release notes remain editable text. The tag signature covers the tag message, rather than this GitHub release body.
+Choose **Save draft**, and leave the assets empty. In an unpublished draft, **Create new tag** only selects the proposed tag name. It does not create or push the Git ref. You will create the signed tag in the next step.
+
+!!! warning "Save the draft, do not publish it"
+
+    The workflow adds and checks the release assets before publishing. Publishing the draft yourself would bypass that sequence. With immutable releases enabled, publication freezes the tag and assets, preventing the workflow from completing them.
+
+You can skip this step. The workflow preserves a matching draft's notes or starts with an empty body. Release notes remain editable text. The tag signature covers the tag message, rather than this GitHub release body. See [GitHub's release guide](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) for the draft controls.
 
 ## 3. Sign and push the tag
 
-Check the local signing configuration saved during installation:
+Use the signing key configured during installation.
+
+??? info "If your SSH signing key is not available"
+
+    Load its private key into your SSH agent before signing. For the key generated during installation, run `ssh-add "$HOME/.ssh/release-signing"`, using your actual private-key path if different. If no agent is running in this terminal, run `eval "$(ssh-agent -s)"` first. Enter any passphrase yourself.
+
+Create a signed, annotated tag on `HEAD`:
 
 ```bash
-git config --get gpg.format
-git config --get user.signingkey
-git show --no-patch --oneline "$commit"
+git tag -s -m "Release $tag" "$tag" HEAD
 ```
 
-For SSH, expect `ssh` and your public signing-key path. For GPG, expect `openpgp` and your signing-key fingerprint. Confirm they identify the key whose public material is in the pinned default-branch signer file.
+??? info "Agent checks — signature and target before pushing"
 
-If your SSH agent does not already hold the signing key, load its matching private file before signing. For the key generated during installation:
+    Inspect `git config --get gpg.format` and `git config --get user.signingkey`. Confirm the configured key matches the public material in the pinned default-branch signer files. For SSH, expect `ssh` and the public signing-key path. For GPG, expect `openpgp` and the key fingerprint.
 
-```bash
-ssh-add "$HOME/.ssh/release-signing"
-```
+    Verify the tag with the matching format:
 
-Use your actual private-key path if different. If no agent is available in this terminal, run `eval "$(ssh-agent -s)"` first, then repeat `ssh-add`. Enter any passphrase yourself. With your signing key available, create the signed, annotated tag:
+    === "SSH"
 
-```bash
-git tag -s -m "Release $tag" "$tag" "$commit"
-```
+        ```bash
+        git -c gpg.ssh.allowedSignersFile="$PWD/.github/release-signers" verify-tag "$tag"
+        ```
 
-Verify it with the matching format:
+        Expect a good signature for the allowed-signers principal and expected key fingerprint. This local check uses the checkout's allowed-signers file.
 
-=== "SSH"
+    === "GPG"
+
+        ```bash
+        git verify-tag "$tag"
+        ```
+
+        Expect a good signature from the expected fingerprint. This local check uses the public keyring.
+
+    The workflow independently verifies the signature against the pinned default-branch signer files. Check the target against the full commit ID captured in step 1:
 
     ```bash
-    git -c gpg.ssh.allowedSignersFile="$PWD/.github/release-signers" verify-tag "$tag"
+    git rev-parse "$tag^{commit}"
     ```
 
-    Expect a good signature for your allowed-signers principal and the expected key fingerprint.
-
-=== "GPG"
-
-    ```bash
-    git verify-tag "$tag"
-    ```
-
-    Expect a good signature from the expected fingerprint. This local check uses your public keyring.
-
-Local SSH verification uses this checkout's allowed-signers file. The workflow independently verifies either format against the pinned default-branch signer files.
-
-Check the target once more:
-
-```bash
-git rev-parse "$tag^{commit}"
-```
-
-The printed ID must equal `commit`. Stop if signature verification fails or the IDs differ.
+    Stop if signature verification fails or the printed ID differs from `commit`. Confirm the push is within the owner's explicit release authorisation.
 
 !!! warning "The push starts a real staging upload"
 
-    The next command starts tag CI and the release workflow. It can publish this version to TestPyPI before asking for production approval. Your release-tag rules prevent replacing or deleting the pushed tag. Check the version and commit now. Different release bytes require a new version and tag.
+    Pushing starts tag CI and the release workflow, which can upload to TestPyPI before production approval. Once a filename has been uploaded, TestPyPI will not accept different bytes under that name, even if you never approve PyPI publication. The kit rejects a rerun whose files differ from those already staged. An identical rerun can continue, but changed distributions need a new version and tag. Your release-tag rules also prevent replacing or deleting the pushed tag.
 
 Push only this tag:
 
@@ -175,7 +165,7 @@ In the release run, wait for `publish-testpypi` and `verify-testpypi` to pass. W
 
 Open `https://test.pypi.org/project/NAME/VERSION/`, replacing `NAME` with `package` and `VERSION` with `version`. Its files should include one `.tar.gz` and one `.whl`, with the names shown in the run's `sdist` and `wheel` artifacts.
 
-Open the successful `verify-testpypi` job. Its steps check the downloaded files against the builder digests, verify GitHub build attestations and PEP 740 publisher provenance, then install the index wheel with dependencies from PyPI and run `pip check`. This is the **TestPyPI validated** checkpoint. If a job fails, stop and use [Recover a failed release](../how-to/recover.md) before approving anything.
+Open the successful `verify-testpypi` job. Its steps check the downloaded files against the builder digests, verify GitHub build attestations and PEP 740 publisher provenance, then install the index wheel with dependencies from PyPI and run `pip check`. If a job fails, stop and use [Recover a failed release](../how-to/recover.md) before approving anything.
 
 ??? info "Agent checks — staging result"
 
@@ -189,7 +179,7 @@ After staging verification, `publish-pypi` waits for the `pypi` environment revi
 
     Approving this deployment lets the workflow upload to PyPI and publish the GitHub release. [Uploaded filenames cannot be reused](https://docs.pypi.org/publishing/troubleshooting/), even after deletion. If [release immutability](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) is enabled, publication also freezes the GitHub tag and assets. Approve only a version you intend to distribute.
 
-Select `pypi`, then choose **Approve and deploy**. For the solo configuration you can approve your own run. With self-review disabled, the other designated reviewer does this. Reject the deployment if it should not ship. Do not bypass the gate or replace the tag.
+Select `pypi`, then choose **Approve and deploy**. If self-review is enabled, you can approve your own run. Otherwise, another configured reviewer does this. Reject the deployment if it should not ship. Do not bypass the gate or replace the tag.
 
 ## 6. Check the published result
 
@@ -214,4 +204,4 @@ In `github-release`, check that **Check every asset against the producing jobs' 
 
     Compare the final PyPI filenames and served digests with the release builder outputs. Check all eight GitHub asset names and digests against their producers, both distributions' verified provenance identities, and immutable-release verification where enabled. State the actual run/version/destinations checked and any unavailable checks in the handoff. No separate evidence archive is required.
 
-Your release is **production validated** when PyPI publication, its verification and the final GitHub release checks have passed. If PyPI succeeded but the GitHub job failed, say exactly that and follow recovery. For the next intended version, use the shorter [release checklist](../how-to/release.md).
+Once these jobs pass, your release is published on PyPI and GitHub with its verified assets. If PyPI succeeded but the GitHub job failed, follow [Recover a failed release](../how-to/recover.md) to finish publication. For the next intended version, use the shorter [release checklist](../how-to/release.md).

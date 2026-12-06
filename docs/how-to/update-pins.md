@@ -1,6 +1,6 @@
 # Update tool pins
 
-Use this guide for a requested pin update in the kit or an adopting project. Keep all other local pins. If installation merely reveals a newer version, report the candidate and keep the current combination. If an advisory applies to an installed version, pause deployment for a human decision before continuing.
+Use this guide to review and update tool pins in the kit or an adopting project. Update proposals identify candidates, but each change needs review against the release pipeline. If an advisory affects an installed version, pause deployment while you decide how to resolve it.
 
 ## Choose the requested updates
 
@@ -11,7 +11,7 @@ rg -n 'uses:|PYTHON_VERSION:|UV_VERSION:|keep in sync with UV_VERSION|PYPI_ATTES
   "$wf"/{build,ci,release}.yml
 ```
 
-Use existing update proposals as leads, checking their target branch and proposed versions against the files you are editing. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. [Configure notifications and scans](notifications.md) · [Workflow pins](../reference/configuration.md#workflow-pins)
+Use existing update proposals as leads, checking their target branch and proposed versions against the files you are editing. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. See [Configure notifications and scans](notifications.md) for update discovery and [Workflow pins](../reference/configuration.md#workflow-pins) for the current values.
 
 ## Verify each action commit
 
@@ -58,4 +58,8 @@ Where an update changes a step's behaviour, exercise it with a valid input and o
 
 For an independent deployment, use matching upstream checks where applicable and identify hosted behaviour you left untested. Run a targeted hosted check when the changed behaviour depends on GitHub or the package index. For the original kit, run the affected hosted path and relevant failure cases before distributing a newly validated combination. Select broader cases from the [full TestPyPI campaign](full-campaign.md) when needed. A pin update does not automatically require the entire campaign.
 
-Finish with a brief handoff: which pins changed, which checks ran, what failed and which hosted paths remain untested. Follow the project's usual review process. No separate test report or evidence archive is required.
+Follow the project's usual review process.
+
+??? note "Agent checks"
+
+    Change only the requested pins and their related documentation. Report candidates found outside that scope. Ask the maintainer how to resolve an applicable advisory before continuing deployment. Summarise the pins changed, checks run, failures and hosted paths left untested. A separate test report or evidence archive is not required.

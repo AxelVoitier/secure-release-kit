@@ -8,7 +8,7 @@ The origin check trusts the public keys on the repository's current default bran
 
 Work in your deploying project. Confirm a new key's fingerprint before adding it. If someone else supplies the key, use a channel you already trust. Keep the existing approved keys during a planned rotation so the old and new keys work during the overlap.
 
-Use either or both files below. Adding the other file enables that signing format without removing the existing one. The workflow rejects other names beginning with `.github/release-signers`, including backup copies. Keep private keys with their owners. Each signer configures their own checkout and handles any passphrase or hardware prompt.
+Use either or both files below. Adding the other file enables that signing format without removing the existing one. The workflow accepts only those two names. For example, `.github/release-signers.bak` causes the origin check to fail, so store any backup elsewhere. Keep private keys with their owners. Each signer configures their own checkout and handles any passphrase or hardware prompt.
 
 === "SSH"
 
@@ -44,27 +44,19 @@ Use either or both files below. Adding the other file enables that signing forma
 
 ## Set the checksum from the reviewed default branch
 
-Commit the approved public files and put them on the remote default branch through your project's usual process. In your deploying project, run `git remote -v` and confirm that `origin` points to the intended GitHub repository. Set `branch` to its default branch name from GitHub. Run this in Bash with GNU `sha256sum` to calculate the checksum directly from the reviewed remote files:
+Put the approved public files on the default branch through your project's usual process. The workflow compares those files with `RELEASE_SIGNERS_SHA256`, so calculate the checksum from the same contents. From your project root, run:
 
 ```bash
-(
-  set -eo pipefail
-  git fetch origin "refs/heads/$branch"
-  files=$(git ls-tree --name-only FETCH_HEAD .github/ | grep '^\.github/release-signers')
-  while IFS= read -r file; do
-    case "$file" in
-      .github/release-signers|.github/release-signers.asc) ;;
-      *) printf 'Unexpected signer file: %s\n' "$file" >&2; exit 1 ;;
-    esac
-    digest=$(git show "FETCH_HEAD:$file" | sha256sum)
-    printf '%s  %s\n' "${digest%% *}" "$file"
-  done <<< "$files"
-)
+sha256sum .github/release-signers*
 ```
 
-Expect one line per signer file. Each line contains the SHA-256 digest, two spaces and the path starting with `.github/`. If the command fails, resolve the problem before using any output. In **Settings → Secrets and variables → Actions → Variables**, edit `RELEASE_SIGNERS_SHA256` and replace its value with these lines. Reopen the saved variable and compare it with the output.
+Expect one line per public signer file, containing its SHA-256 digest, two spaces and its `.github/` path. In **Settings → Secrets and variables → Actions → Variables**, set `RELEASE_SIGNERS_SHA256` to these lines.
 
-Check who can change both records before relying on independent approval of a key change. Organisation repository writers and personal repository collaborators can create repository variables. A solo maintainer can control both records. For a team, inspect who can change the signer files, bypass branch review and edit variables. Permission to create a release tag is a separate ruleset setting. [GitHub repository variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository)
+??? note "Agent checks"
+
+    An AI agent must verify the GitHub target and compare the checksum with the public files on the remote default branch. Fetch that branch, inspect its signer filenames and hash their committed contents with `git show`, or use the read-only administrator audit below. Confirm that only the two allowed filenames exist and read back the saved variable. Do not resume releases while the files and variable disagree.
+
+Check who can change both records before relying on independent approval of a key change. Organisation repository writers and personal repository collaborators can create repository variables. A maintainer working alone can control both records. For a team, inspect who can change the signer files, bypass branch review and edit variables. Permission to create a release tag is a separate ruleset setting. See [GitHub repository variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository).
 
 ### Optionally audit the saved settings
 

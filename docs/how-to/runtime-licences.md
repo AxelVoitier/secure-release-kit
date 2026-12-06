@@ -1,6 +1,6 @@
 # Obtain runtime dependency licences
 
-To find the licences declared by the packages in your deployment, start with the Python environment you ship. The release SBOM (software bill of materials) lists the library’s declared runtime requirements. Two consumers can satisfy the same requirement with different versions. [What the SBOM describes](../explanation/sbom.md)
+To find the licences declared by the packages in your deployment, start with the Python environment you ship. The release SBOM (software bill of materials) lists the library’s declared runtime requirements. Two consumers can satisfy the same requirement with different versions. See [What the SBOM describes](../explanation/sbom.md).
 
 ## Select the environment to inspect
 
@@ -15,7 +15,7 @@ uv pip install --python runtime/bin/python 'packaging==25.0'
 
 ## Read the licences from installed distributions
 
-Run CycloneDX against the environment’s interpreter. Replace `runtime/bin/python` with your deployment interpreter when checking your own project. The `uvx` command runs the scanner in a separate environment so its dependencies stay out of the inventory. [CycloneDX environment command](https://cyclonedx-bom-tool.readthedocs.io/en/latest/usage.html#for-python-virtual-environment) · [Kit tool pins](../reference/configuration.md)
+Run CycloneDX against the environment’s interpreter. Replace `runtime/bin/python` with your deployment interpreter when checking your own project. The `uvx` command runs the scanner in a separate environment so its dependencies stay out of the inventory. See the [CycloneDX environment command](https://cyclonedx-bom-tool.readthedocs.io/en/latest/usage.html#for-python-virtual-environment) for its options and [Kit tool pins](../reference/configuration.md) for the version used below.
 
 ```bash
 uvx --from 'cyclonedx-bom==7.6.0' cyclonedx-py environment runtime/bin/python \
@@ -27,7 +27,7 @@ For the example, look for a single component named `packaging` with version `25.
 
 ## Follow up on missing or unclear declarations
 
-For a package from PyPI, look up `https://pypi.org/pypi/<name>/<version>/json` using the installed distribution name and exact version. Read `info.license_expression` first. Older releases can carry free text in `info.license` or licence labels under `info.classifiers`. PyPI records metadata from the first upload for a release, so check the installed wheel when the values differ. [PyPI release endpoint](https://docs.pypi.org/api/json/#get-a-release) · [Example for packaging 25.0](https://pypi.org/pypi/packaging/25.0/json)
+For a package from PyPI, look up `https://pypi.org/pypi/<name>/<version>/json` using the installed distribution name and exact version. Read `info.license_expression` first. Older releases can carry free text in `info.license` or licence labels under `info.classifiers`. PyPI records metadata from the first upload for a release, so check the installed wheel when the values differ. See the [PyPI release endpoint](https://docs.pypi.org/api/json/#get-a-release) and its [response for packaging 25.0](https://pypi.org/pypi/packaging/25.0/json).
 
 If a licence is missing or only classifiers appear, inspect the licence files shipped in the installed distribution. For a private or locally modified wheel, go directly to that wheel. For example, list the files installed with `packaging` and open `packaging-25.0.dist-info/licenses/LICENSE` under the reported `Location`.
 
@@ -35,6 +35,6 @@ If a licence is missing or only classifiers appear, inspect the licence files sh
 uv pip show --python runtime/bin/python --files packaging
 ```
 
-If the terms remain unclear, record the licence as unknown and ask the publisher. [Python package licence metadata](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression)
+If the terms remain unclear, record the licence as unknown and ask the publisher. The [Python package licence metadata specification](https://packaging.python.org/en/latest/specifications/core-metadata/#license-expression) defines the declaration fields.
 
 Keep `runtime.cdx.json` separate from the attested release SBOM. It describes the installed versions you inspected. Use the declarations and licence texts to review your intended use. The inventory alone cannot establish whether that use complies with the terms.

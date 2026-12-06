@@ -35,7 +35,8 @@ nav = [
     "explanation/step-rationale.md",
     "explanation/sbom.md",
   ] },
-  { "Kit maintenance" = [
+  { Contributing = [
+    "contributing/index.md",
     "how-to/contribute.md",
     "how-to/test.md",
     "how-to/full-campaign.md",

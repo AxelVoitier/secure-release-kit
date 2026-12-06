@@ -1,16 +1,34 @@
 # Trust and limits
 
-A successful release traces the file an index serves back to a particular build of a signed release tag and identifies the workflow that published it. A wheel can satisfy those checks and still contain a bug or malicious code. The tests, the people who review changes and the dependencies that produce the wheel still matter. For the path the file takes, see [How a release moves through the pipeline](architecture.md).
+With the kit’s default controls, a successful release traces the file an index serves back to a particular build of a signed release tag and identifies the workflow that published it. A wheel can satisfy those checks and still contain a bug or malicious code. The tests, the people who review changes and the dependencies that produce the wheel still matter. For the path the file takes, see [How a release moves through the pipeline](architecture.md).
+
+## Project and platform limits
+
+### Package builds
+
+The shipped and tested route builds one pure-Python wheel on an Ubuntu runner. That wheel can be installed across platforms without compiling a native extension. A platform-specific wheel may build on the runner too, but this has not established coverage for other operating systems or architectures. Publishing several platform wheels requires builders and tests for each target, plus separate digests, attestations and release assets. It is a pipeline adaptation, rather than a different test command.
+
+The builder accepts an explicit PEP 517 build backend. An in-tree `backend-path` is rejected by the shipped checks. Build dependencies and runtime dependencies need compatible wheels by default, so dependency code does not execute during lock resolution or the verifier’s dependency installation. Source-only dependencies have documented adaptations. See [Adapt the pipeline to your project](../how-to/adapt.md) for CI, versioning and dependency changes, including what each edit changes about the resulting guarantees.
+
+### GitHub features
+
+The full pipeline uses GitHub rulesets, protected-environment approval and artifact attestations. Public GitHub.com repositories support the required features. Private or internal repositories need GitHub Enterprise Cloud for the complete combination. A private repository on Free, Pro or Team cannot run the full pipeline with those controls. See GitHub’s [attestation availability](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) and [environment availability](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) for the current plan restrictions.
+
+For a project that will become public, files and available CI can be prepared while private. Configure the remaining controls after the visibility change and before releasing. GitHub Enterprise Server lacks the required attestations. Changing the reusable-workflow call syntax permits a builder-only evaluation, not the complete attested release route.
+
+### Project policy choices
+
+Signed tags, the `v` prefix and the exact canonical version spelling are defaults chosen by this kit. Your project owns its installed workflows. See the [signature-policy adaptation](../how-to/adapt.md#release-without-signed-tags) and [tag-format adaptation](../how-to/adapt.md#use-a-different-tag-format) for deliberate changes and their consequences. PyPI package versions must still follow its public version scheme, even if the Git tag uses another spelling.
 
 ## Who can authorise a release?
 
 The origin check verifies a signature over an annotated tag, including the name inside the signed object. It checks that the tag points to the expected commit and that the commit belongs to the default branch's history. A valid signature identifies a key on the project's current signer list. The project relies on its release signers to control those keys and on its branch protections and reviewers to control what reaches that history.
 
-The workflow reads signer files from the default branch and checks their names and digests against the repository variable `RELEASE_SIGNERS_SHA256`. Changing only one side fails the check. The independence of those two controls depends on repository access. In an organisation repository, a user with write access can change an Actions repository variable. The digest comparison alone therefore cannot demonstrate approval by a second person. [GitHub repository roles](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization)
+The workflow reads signer files from the default branch and checks their names and digests against the repository variable `RELEASE_SIGNERS_SHA256`. Changing only one side fails the check. The independence of those two controls depends on repository access. In an organisation repository, a user with write access can change an Actions repository variable. The digest comparison alone therefore cannot demonstrate approval by a second person. See [GitHub repository roles](https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/repository-roles-for-an-organization) for the permissions attached to each role.
 
 The workflow can see which tag rules apply and whether the rules exclude any tags. A repository administrator must audit who can bypass them, because the workflow token cannot read the bypass lists. The workflow also checks for a required reviewer on the `pypi` environment. It rejects an explicit `can_admins_bypass: true`. A missing field passes that test.
 
-These observations describe what the API exposes at the time of the check. Administrators still control the repository and its protections. In a solo project, the pause for approval can involve the same person who signed the tag.
+These observations describe what the API exposes at the time of the check. Administrators still control the repository and its protections. In a project maintained by one person, the pause for approval can involve the same person who signed the tag.
 
 ## What happens if a build tool misbehaves?
 
@@ -22,7 +40,7 @@ The build lock records exact versions and hashes. By default, the builder resolv
 
 The index verifier follows the same timing principle for publisher provenance. It fetches the provenance, checks its publisher identity and records its digest before running the third-party signature-verification tool. The GitHub release job checks the transferred provenance against that earlier digest. This preserves the provenance bytes selected before the tool ran, while still relying on the tool to verify their signatures correctly.
 
-The build cooldown limits which uploads can enter the lock, using the tagged commit's timestamp as its reference. A newly uploaded dependency ordinarily has to age before a build can pick it up. An exact direct pin can exempt that package, and setting the cooldown to zero removes the waiting period. Neither age nor a matching hash measures the quality of the code. Likewise, the fixed versions and separate resolution cutoff for the SBOM and signature-verification tools constrain which code runs. The workflow still relies on those tools to report accurate results. [Configuration and pins](../reference/configuration.md)
+The build cooldown limits which uploads can enter the lock, using the tagged commit's timestamp as its reference. A newly uploaded dependency ordinarily has to age before a build can pick it up. An exact direct pin can exempt that package, and setting the cooldown to zero removes the waiting period. Neither age nor a matching hash measures the quality of the code. Likewise, the fixed versions and separate resolution cutoff for the SBOM and signature-verification tools constrain which code runs. The workflow still relies on those tools to report accurate results. See [Configuration and pins](../reference/configuration.md) for the versions and cutoffs that govern them.
 
 ## What do the signatures say?
 
@@ -55,10 +73,15 @@ Production PyPI publication, the separate staging-to-gate path, private-reposito
 
 Two source limitations remain relevant to adoption. The [environment-policy guard does not enforce the exactly-one count](../reference/workflows.md#release-jobs), so inspect the saved policies during installation. The TestPyPI-only adaptation retains [production PyPI distribution links in its SBOM](sbom.md#which-release-does-it-describe), which can lead readers to the wrong index. Correcting these limits requires source changes. The SBOM links do not demonstrate production uploads.
 
-The supported template builds one pure-Python wheel. Compiled wheels would need a way to test and trace each platform-specific build.
 
 ## What can a downstream user claim?
 
-The kit targets SLSA Build L2, where a hosted platform generates signed build provenance that a consumer can verify. Build L3 adds stronger isolation and protection against a build influencing its own provenance. The project repository controls its copy of the builder. Moving that builder to a separately controlled repository and verifying its identity would change the trust boundary. The template makes no L3 or certification claim. [SLSA Build track](https://slsa.dev/spec/v1.2/build-track-basics)
+The kit targets SLSA Build L2, where a hosted platform generates signed build provenance that a consumer can verify. Build L3 adds stronger isolation and protection against a build influencing its own provenance. The project repository controls its copy of the builder. Moving that builder to a separately controlled repository and verifying its identity would change the trust boundary. The template makes no L3 or certification claim. See the [SLSA Build track](https://slsa.dev/spec/v1.2/build-track-basics) for the level requirements.
 
-The release SBOM identifies the package, its locked build dependencies and its declared runtime requirements. Runtime version ranges do not tell a downstream user which versions or licences an installation will contain. The SBOM and provenance can support a product assessment. They cannot determine an adopter's obligations under the EU Cyber Resilience Act, set a support period or show that the adopter handles vulnerabilities throughout that period. Support commitments belong to the project that ships the package. [Cyber Resilience Act, Article 13 and Annex I](https://eur-lex.europa.eu/eli/reg/2024/2847/2024-11-20/eng)
+The release SBOM identifies the package, its locked build dependencies and its declared runtime requirements. Runtime version ranges do not tell a downstream user which versions or licences an installation will contain. Support commitments and vulnerability handling belong to the project that ships the package.
+
+## Release evidence and the CRA
+
+A release’s SBOM and provenance can support a product assessment. They do not determine whether the EU Cyber Resilience Act applies to a project, set its support period or show that vulnerabilities are handled throughout that period. The package owner supplies or arranges any applicability assessment separately from installing the kit.
+
+For an assessment starting point, see the European Commission’s [CRA implementation FAQ](https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-implementation-frequently-asked-questions) and [open-source guidance](https://digital-strategy.ec.europa.eu/en/policies/cra-open-source). An assessment record can state the owner’s conclusion, its basis and unresolved questions. The licence alone is insufficient to classify a project. The [CRA’s Article 13 and Annex I](https://eur-lex.europa.eu/eli/reg/2024/2847/2024-11-20/eng) describe obligations that release evidence may help address.

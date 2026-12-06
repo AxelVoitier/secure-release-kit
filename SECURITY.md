@@ -6,6 +6,6 @@ Include the kit revision or release, the affected file or workflow step, and wha
 
 ## Supported revisions
 
-Before the first kit release, security fixes apply to the current `main` branch. From the first release onwards, only the latest kit release receives security fixes.
+Only the latest kit release receives security fixes.
 
 Each adopting project maintains its own workflow copy. Its maintainer decides when to apply a kit fix and sets the support period and private reporting route for that project's users. See [Install the pipeline](docs/tutorials/install.md) and [Apply upstream kit changes](docs/how-to/update-kit.md).

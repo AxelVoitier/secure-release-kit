@@ -50,7 +50,7 @@ A failed lookup other than a version 404 stops publication. Restore service or a
 
 ## When PyPI verification fails
 
-Treat the affected version as publicly installable. The failed verifier blocks the GitHub release. The kit’s recovery rule requires a manual yank and replacement after a failed `verify-pypi` job, including an availability timeout or suspected temporary service failure. Its availability polling happens before the job fails. A later successful retry does not replace this recovery rule. Open **Manage project → Releases** on PyPI, select the affected version and yank it with the reason. If you lack permission, ask the PyPI project owner to do this. Confirm the version shows as yanked. Exact pins can still select it. Fix the cause, then publish a new version with a new signed tag. [PyPI yanking](https://docs.pypi.org/project-management/yanking/)
+Treat the affected version as publicly installable. The failed verifier blocks the GitHub release. The kit’s recovery rule requires a manual yank and replacement after a failed `verify-pypi` job, including an availability timeout or suspected temporary service failure. Its availability polling happens before the job fails. A later successful retry does not replace this recovery rule. Open **Manage project → Releases** on PyPI, select the affected version and yank it with the reason. If you lack permission, ask the PyPI project owner to do this. Confirm the version shows as yanked. Exact pins can still select it. Fix the cause, then publish a new version with a new signed tag. See [PyPI yanking](https://docs.pypi.org/project-management/yanking/).
 
 ## When only the GitHub release fails
 

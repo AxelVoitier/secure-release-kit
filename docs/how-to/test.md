@@ -359,7 +359,7 @@ For a new step case, copy the fixture setup in `tests/test_portable_steps.py`. S
     (cd "$copy" && act push --list -W .github/workflows/ci.yml)
     ```
 
-    The listing checks what act can parse. For host-mode experiments the kit supplies checkout, setup-uv and artifact stubs in `tests/stubs/`. Give the checkout stub an empty work directory and set `ACT_SRC` to the fixture repository. Use `-P ubuntu-latest=-self-hosted --no-skip-checkout` and map the pinned checkout action to the stub with `--local-repository`. This makes act run the stub in its job workspace. The stub clones the fixture and refuses an occupied directory. The stubs use local files in place of Actions services. Use GitHub to check job permissions and approvals. Attestation verification also needs the real service. [act usage guide](https://nektosact.com/usage/index.html)
+    The listing checks what act can parse. For host-mode experiments the kit supplies checkout, setup-uv and artifact stubs in `tests/stubs/`. Give the checkout stub an empty work directory and set `ACT_SRC` to the fixture repository. Use `-P ubuntu-latest=-self-hosted --no-skip-checkout` and map the pinned checkout action to the stub with `--local-repository`. This makes act run the stub in its job workspace. The stub clones the fixture and refuses an occupied directory. The stubs use local files in place of Actions services. Use GitHub to check job permissions and approvals. Attestation verification also needs the real service. See the [act usage guide](https://nektosact.com/usage/index.html).
 
 ## Use hosted checks where the claim needs them
 
@@ -367,4 +367,8 @@ For an installed pipeline, test only the affected service behaviour in an author
 
 For broader kit regression, select cases from [Run the full TestPyPI campaign](full-campaign.md) before starting. Use separate dummy repository and package identities. Hosted publication consumes tags and versions, and immutable releases permanently retain their assets. The campaign is optional maintenance work, not the next compulsory step after every installation or update.
 
-Stop when the selected checks are complete. Briefly state the kit revision and installed files tested, which controls passed or failed, which linters ran and which service checks remain untested. Distinguish a prepared deployment from one whose TestPyPI or production publication was exercised. A failed step usually needs a targeted rerun before another campaign. No evidence archive is required.
+A failed step usually needs a targeted rerun before another campaign.
+
+??? note "Agent checks"
+
+    Stop when the selected checks are complete. Report the kit revision and installed files tested, controls that passed or failed, linters run and service checks left untested. Distinguish installation checks from exercised TestPyPI or production publication. An evidence archive is not required.

@@ -77,6 +77,12 @@ including its SBOM link mismatch, and the
 [generated-copy lint recipe](../docs/how-to/test.md#lint-a-generated-testpypi-only-copy).
 Keep test-only patches and signer files out of `template/_github/`.
 
-Stop when the selected checks are complete. State what passed, failed or remains
-untested. Installation or an update does not automatically start a full campaign,
-and no evidence archive is required.
+Installation or an update does not automatically start a full campaign.
+
+<details>
+<summary>Agent checks</summary>
+
+Stop at the agreed scope and report what passed, failed or remains untested.
+An evidence archive is not required.
+
+</details>

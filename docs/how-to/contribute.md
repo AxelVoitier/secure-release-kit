@@ -30,6 +30,10 @@ Open the local address printed by the server. Follow the links from your page an
 
 ## Hand the change to the maintainer
 
-State which checks passed, which were skipped and what still needs a hosted run. Before distributing a newly validated combination of pins, the original kit maintainer runs the separately authorised TestPyPI checks and relevant failure cases. Select that scope using [Run the full TestPyPI campaign](full-campaign.md). Local contribution checks do not authorise hosted publication.
+Before distributing a newly validated combination of pins, the original kit maintainer runs the separately authorised TestPyPI checks and relevant failure cases. Select that scope using [Run the full TestPyPI campaign](full-campaign.md). Local contribution checks do not authorise hosted publication.
 
-Leave commits and pushes to the human maintainer. Use the local preview for review. Every push to `main` starts the **Documentation** workflow, including a pull request merge. The workflow deploys the site after a successful build. To deploy the current `main` revision again, run the workflow manually with the maintainer’s authorisation.
+Use the local preview for review. Every push to `main` starts the **Documentation** workflow, including a pull request merge. The workflow deploys the site after a successful build. To deploy the current `main` revision again, run the workflow manually with the maintainer’s authorisation.
+
+??? note "Agent checks"
+
+    Leave commits, pushes and hosted publication to the maintainer unless explicitly authorised. Report which checks passed, which were skipped and what still needs a hosted run.

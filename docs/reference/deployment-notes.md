@@ -34,4 +34,8 @@ Other local adaptations or omissions: none.
 
 Advance the baseline revision only after every upstream change has been reconciled, either applied or recorded as an intentional difference. For a partial update, retain the original baseline and note the individual changes carried forward. The [upstream update guide](../how-to/update-kit.md) covers that comparison.
 
-A brief handoff states which checks actually ran and what remains untested. Deployment notes do not require a separate test report, full regression suite or evidence archive.
+Deployment notes do not require a separate test report, full regression suite or evidence archive.
+
+??? note "Agent checks"
+
+    State which checks actually ran and what remains untested when handing the installation or update back to the maintainer.

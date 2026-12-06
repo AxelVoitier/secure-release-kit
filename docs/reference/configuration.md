@@ -35,7 +35,7 @@ The pipeline generates `build-constraints.txt` in the project root. The file mus
 
 For versions derived from Git, the sdist build needs tags and history. The backend must also produce a version for CI before the first tag. With hatch-vcs, an explicit fallback is `fallback-version = "0.0.0"` under `[tool.hatch.version]`. The wheel must build from the sdist alone. On a release, the `Version` field in `PKG-INFO` must equal the tag with its leading `v` removed.
 
-Declare the project's own SPDX licence expression in `[project].license`. A backend that supports PEP 639 writes it to the distribution's `License-Expression` field. The SBOM (software bill of materials) takes the project name, version and runtime requirements from wheel metadata. To associate declared licences with the root and build components, it matches their names to those of the installed wheels after normalising both: lowercase, with each run of `-`, `_` or `.` replaced by one hyphen. Declared runtime requirements carry no licence in the SBOM.
+The SBOM uses the project's declared licence, so set its SPDX licence expression in `[project].license`. A backend that supports PEP 639 writes it to the distribution's `License-Expression` field. The SBOM (software bill of materials) takes the project name, version and runtime requirements from wheel metadata. To associate declared licences with the root and build components, it matches their names to those of the installed wheels after normalising both: lowercase, with each run of `-`, `_` or `.` replaced by one hyphen. Declared runtime requirements carry no licence in the SBOM.
 
 ## Release signers
 
@@ -50,7 +50,7 @@ The release reads the public signer files from the current default branch. At le
 
 !!! warning "Who can change the signer digest"
 
-    A matching checksum establishes agreement between the variable and the default branch. Independent approval of a key change depends on who can change each. GitHub grants access to repository variables to collaborators on personal repositories and to users with write access on organisation repositories. The setup tool's admin check does not restrict those GitHub permissions. [GitHub variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository)
+    A matching checksum establishes agreement between the variable and the default branch. Independent approval of a key change depends on who can change each. GitHub grants access to repository variables to collaborators on personal repositories and to users with write access on organisation repositories. The setup tool's admin check does not restrict those GitHub permissions. See [GitHub variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository).
 
 ## GitHub protections
 
@@ -66,7 +66,7 @@ The workflow can see tag rules and exclusions. The admin audit also checks bypas
 
 ### Repository visibility
 
-Public repositories on current GitHub.com plans can use tag rulesets, required reviewers and artifact attestations. Private repositories on Free lack the required rulesets. Private repositories on Pro or Team can use rulesets and environments, but required reviewers and artifact attestations on those plans are public-only. Private or internal repositories need GitHub Enterprise Cloud for the full set of controls. The kit's hosted testing covers public repositories. [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets) · [Deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Artifact attestation availability](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+Public repositories on current GitHub.com plans can use tag rulesets, required reviewers and artifact attestations. Private repositories on Free lack the required rulesets. Private repositories on Pro or Team can use rulesets and environments, but required reviewers and artifact attestations on those plans are public-only. Private or internal repositories need GitHub Enterprise Cloud for the full set of controls. The kit's hosted testing covers public repositories. For plan availability, see [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets), [deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations).
 
 GitHub Enterprise Server lacks the required artifact attestations and is unsupported. The [relative-call example](../how-to/adapt.md#when-a-github-enterprise-server-runner-needs-the-relative-call) is a syntax alternative for evaluating the builder separately.
 
@@ -82,7 +82,7 @@ Each index needs its own GitHub Actions trusted publisher for the package. Both 
 | Workflow filename | `release.yml`, without `.github/workflows/` | `release.yml` |
 | Environment name | `testpypi` | `pypi` |
 
-The kit requires the environment name on both records, even though the index labels that field optional. For an existing project, the publisher belongs to that project's publishing settings. For a new project, a pending publisher specifies the intended project name. The index creates the project on the first successful upload. A pending record alone does not reserve the name. [Existing projects](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) · [Pending publishers](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+The kit requires the environment name on both records, even though the index labels that field optional. For an existing project, the publisher belongs to that project's publishing settings. For a new project, a pending publisher specifies the intended project name. The index creates the project on the first successful upload. A pending record alone does not reserve the name. See PyPI’s guides to [adding a publisher to an existing project](https://docs.pypi.org/trusted-publishers/adding-a-publisher/) and [creating a project with a pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/).
 
 ## Workflow pins
 
@@ -114,7 +114,7 @@ The workflow runs each external action at the commit in its `uses:` line. The re
 
 ## Project CI and supported workflow edits
 
-Project CI calls `build.yml` with `attest: false`, tests its installed wheel, and runs on pushes of `v*` tags. The calling job grants `contents: read`, `id-token: write` and `attestations: write`. GitHub checks this permission ceiling even when the called signing jobs are skipped. The example CI file uses `main` for branch pushes and tests Python `3.10` and `3.14`. The branch, supported test versions and test command belong to the adopting project. [Workflow contracts](workflows.md)
+Project CI calls `build.yml` with `attest: false`, tests its installed wheel, and runs on pushes of `v*` tags. The calling job grants `contents: read`, `id-token: write` and `attestations: write`. GitHub checks this permission ceiling even when the called signing jobs are skipped. The example CI file uses `main` for branch pushes and tests Python `3.10` and `3.14`. The branch, supported test versions and test command belong to the adopting project. See [Workflow contracts](workflows.md).
 
 | Workflow choice | Shipped behaviour | Effect of a reviewed edit |
 | --- | --- | --- |
@@ -122,4 +122,4 @@ Project CI calls `build.yml` with `attest: false`, tests its installed wheel, an
 | Build dependencies available only as sdists (documented reversal) | Lock resolution and the SBOM licence environment require wheels. | Allowing a source build during resolution moves that dependency's build before the lock digest. Both resolution and the SBOM environment need the corresponding adaptation. |
 | Runtime dependencies available only as sdists (documented reversal) | Verification installs runtime dependencies as wheels only. | Allowing source distributions here executes dependency build code during verification. |
 
-For the exact edits and their effects on both index jobs, see [Make supported workflow adaptations](../how-to/adapt.md). [Safeguards](safeguards.md)
+For the exact edits and their effects on both index jobs, see [Make supported workflow adaptations](../how-to/adapt.md). The [Safeguards](safeguards.md) reference lists the checks and the guarantees affected by removing them.
