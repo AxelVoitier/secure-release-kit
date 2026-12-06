@@ -43,7 +43,7 @@ Apply can stop after some writes have succeeded. Read the current state with `ch
 
 These tools exercise or transform workflow copies. They do not configure repository settings or establish that a release works on GitHub, TestPyPI or PyPI. The testing guide distinguishes [local checks and hosted validation](../how-to/test.md).
 
-Use a Linux shell with Python 3.11+, PyYAML, Bash, Git, GNU coreutils and `patch`. Some workflow steps also call `jq`, `curl` or other commands named in their `run:` block. The quick check uses each linter it finds on `PATH`. `miniindex.py` and `expand_anchors.py` use only the Python standard library. The other helpers in this section also require PyYAML.
+Use a Linux shell with Python 3.11+, PyYAML, Bash, Git, GNU coreutils, `patch` and `jq`. The quick suite’s environment-check cases require `jq`. Individual recipes can also need `curl` or other commands named in their `run:` block. The quick check uses each linter it finds on `PATH`. `miniindex.py` and `expand_anchors.py` use only the Python standard library. The other helpers in this section also require PyYAML.
 
 | Invocation | Inputs, outputs and limits |
 | --- | --- |

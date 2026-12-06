@@ -61,7 +61,7 @@ git -C "$kit" switch --detach "$kit_release"
 
 Before the first published kit release, keep the cloned `main` branch instead. The files to install are under `template/_github/`. The kit's top-level `.github/` belongs to the kit itself.
 
-In your project, create `.github/workflows/` and copy `build.yml` and `release.yml` from `"$kit/template/_github/workflows/"`. If either destination already exists, compare and merge it. Copy `ci.yml` only if you have no existing CI. Otherwise keep it open as the example for step 3. Copy or merge `renovate.json` and `dependabot.yml` into `.github/`, preserving existing managers, schedules and unrelated configuration. Keep automatic merging off for kit updates.
+In your project, create `.github/workflows/` and copy `build.yml` and `release.yml` from `"$kit/template/_github/workflows/"`. If either destination already exists, compare and merge it. Copy `ci.yml` only if you have no existing CI. Otherwise keep it open as the example for step 3. Before copying `renovate.json`, check whether Renovate already uses a configuration elsewhere in your project. Merge the kit settings into that active configuration if it does. Otherwise copy `renovate.json` into `.github/`. Copy or merge `dependabot.yml` into `.github/`, preserving existing managers, schedules and unrelated configuration. Keep automatic merging off for kit updates.
 
 Check the resulting file map against the table above. No tool from `tools/`, fixture package or test-only patch belongs in the installed pipeline. Its workflow commands run inline.
 
@@ -329,8 +329,10 @@ Under the same **Rulesets** page, create two **New tag ruleset** entries. For ea
 
 | Ruleset | Enabled rules | Bypass list |
 | --- | --- | --- |
-| `release-tag-creation` | **Restrict creations** | Solo: add **Repository admin**, with **Always allow**. Team: use only your intended release team. |
-| `release-tag-immutability` | **Restrict updates**, **Restrict deletions**, **Block force pushes** | Empty, including administrators and apps. |
+| `release tags: creation` | **Restrict creations** | Solo: add **Repository admin**, with **Always allow**. Team: use only your intended release team. |
+| `release tags: immutable` | **Restrict updates**, **Restrict deletions**, **Block force pushes** | Empty, including administrators and apps. |
+
+These names let the optional setup tool recognise the pair. The release workflow checks their controls, not their names.
 
 Keep creation separate so permission to create a tag never permits changing an existing one. Reopen both rulesets and check the pattern, exclusions, enabled rules and bypass lists. Also decide who may create tags outside `v*`. If those need restrictions, add a separate all-tags creation rule with the appropriate bypass list. The release rules do not govern other names. [What each rule restricts](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 
@@ -360,7 +362,7 @@ In **Settings → General → Releases**, enable release immutability unless you
     python3 "$kit/tools/repo_settings.py" preview --repo "$repo" --reviewer "$reviewer"
     ```
 
-    Inspect the proposed changes, especially replacement reviewers/bypass lists and deletion of conflicting environment policies. The tool manages both tag rulesets, the environments and the signer variable. It does not set default-branch protection. For a team, repeat `--reviewer LOGIN` as needed and add `--prevent-self-review`. A new creation ruleset defaults to the admin bypass, so set a named team manually if needed.
+    Inspect the proposed changes, especially replacement reviewers/bypass lists and deletion of conflicting environment policies. The tool identifies its managed tag rulesets by the exact names `release tags: creation` and `release tags: immutable`, as used above. Other names cause it to propose another pair. If you already use different names, inspect existing and inherited rules and the preview, then decide how to reconcile them while preserving the intended controls and team identities. Do not delete existing rulesets as an automatic cleanup. The tool also manages the environments and signer variable. It does not set default-branch protection. For a team, repeat `--reviewer LOGIN` as needed and add `--prevent-self-review`. A new creation ruleset defaults to the admin bypass, so set a named team manually if needed.
 
     Only to apply that reviewed plan, set `plan_id` to its printed ID and run:
 
@@ -410,11 +412,11 @@ A pending publisher does not reserve the project name. Recheck availability befo
 
 The copied configuration needs its services enabled in this repository. These services propose changes and scan supported dependencies. They do not prove an updated combination works.
 
-1. Install the [Mend Renovate GitHub App](https://github.com/apps/renovate), selecting your repository and reviewing its requested access. It can write update branches and open PRs. Complete its onboarding, then inspect its Dependency Dashboard or repository job log. Confirm it detects your build, release and CI files, including action SHAs, Python, both uv settings and CI's repeated uv version, `cyclonedx-bom`, and `pypi-attestations`. Failed lookups or missing dependencies need investigation. [Renovate onboarding](https://docs.renovatebot.com/getting-started/installing-onboarding/)
+1. Install the [Mend Renovate GitHub App](https://github.com/apps/renovate), selecting your repository and reviewing its requested access. It can write update branches and open PRs. Complete its onboarding. If it opens a **Configure Renovate** PR, check that it retains your merged kit settings before merging it. A recognised configuration already on the default branch can onboard without that PR. Then inspect its Dependency Dashboard or repository job log. Confirm it detects your build, release and CI files, including action SHAs, Python, both uv settings and CI's repeated uv version, `cyclonedx-bom`, and `pypi-attestations`. Failed lookups or missing dependencies need investigation. [Renovate onboarding](https://docs.renovatebot.com/getting-started/installing-onboarding/) · [Full activation procedure](../how-to/notifications.md#2-enable-the-bots-and-check-what-they-find)
 2. In **Settings → Advanced Security** (or **Code security and analysis**), enable the dependency graph and Dependabot alerts. The copied `dependabot.yml` adds monthly grouped action-update proposals with a seven-day cooldown. After a run, inspect **Insights → Dependency graph → Dependabot** for its job. Open **Security → Dependabot alerts**, and choose who will receive them. On this repository, select **Watch → Custom → Security alerts**, or **All Activity**. In that person's account **Settings → Notifications**, select the delivery channel for Dependabot alerts. For a solo project, this is you. [Alert setup](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-dependabot-alerts)
 3. Open the upstream kit repository, choose **Watch → Custom → Releases**, and save. Before it publishes releases, watch repository activity or compare upstream changes when needed. A release-only subscription cannot notify you of unpublished changes.
 4. Add or update your project's `SECURITY.md`: state supported versions, how long they receive fixes, and a private reporting route. For GitHub reporting, open **Settings → Advanced Security** and enable **Private vulnerability reporting**. Confirm **Security → Advisories → Report a vulnerability** is available. If you use email instead, check that the address reaches you. [Private reporting setup](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository)
-5. Add a short note to your existing project records stating your assessment of whether and how the EU Cyber Resilience Act applies to this package, and any unresolved classification question. Use the project's actual distribution and commercial context. The kit supplies release evidence, not a compliance determination.
+5. Have the package owner supply or arrange an assessment of whether and how the EU Cyber Resilience Act applies. Start with the European Commission’s [applicability FAQ](https://digital-strategy.ec.europa.eu/en/library/cyber-resilience-act-implementation-frequently-asked-questions) and [open-source guidance](https://digital-strategy.ec.europa.eu/en/policies/cra-open-source). Keep a short note in the existing project records: the owner’s conclusion, its basis or reference, and unresolved questions. If the assessment is unfinished, mark it pending in the installation handoff and name the question for the owner. An installation agent cannot decide applicability from the licence alone. The kit supplies release evidence, not a compliance determination.
 
 An empty alerts page is not a complete scan of these workflows. Commit-pinned actions and Python/tool versions held in workflow environment strings have coverage gaps. Check action publishers' security notices, [Python security releases](https://www.python.org/downloads/), [uv releases](https://github.com/astral-sh/uv/releases), and the [GitHub Advisory Database](https://github.com/advisories) for the SBOM/verification packages as well. If a known vulnerability affects your selected combination, decide how to resolve it before deploying. Ordinary newer versions do not require changing the kit's pins during installation.
 
@@ -444,6 +446,7 @@ Use your actual CI filename in the array. Expect no unresolved findings. If acti
     ```bash
     actionlint -ignore 'reusable workflow call "\$/' "${workflows[@]}"
     lint_copy=$(mktemp -d)
+    git init --quiet "$lint_copy"
     mkdir -p "$lint_copy/.github/workflows"
     cp "${workflows[@]}" "$lint_copy/.github/workflows/"
     for workflow in "$lint_copy"/.github/workflows/*.yml; do

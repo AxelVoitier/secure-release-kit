@@ -181,6 +181,6 @@ Remove any temporary fixture changes and signer trust introduced by your selecte
 
 Confirm that each selected case reached its intended check, then briefly report the kit revision and installed files tested, the cases that passed or failed, any fixture adaptations and the paths left untested. Distinguish preparation, exercised TestPyPI publication and remaining regression coverage. If a case failed at an earlier step, report it as incomplete rather than as a pass for the intended control. No evidence archive is required.
 
-A passing gated TestPyPI upload establishes the publisher identity for this repository and environment. Production PyPI, the ordinary staging-to-gate sequence and private or cross-repository deployments remain untested by this topology. A selected campaign's completion does not establish release readiness or acceptance of outstanding findings. Review those findings separately.
+A passing gated TestPyPI upload establishes the publisher identity for this repository and environment. Production PyPI, the ordinary staging-to-gate sequence and private or cross-repository deployments remain untested by this topology. A selected campaign's completion does not establish release readiness. If any known unresolved issues affect the kit or deployment, review them separately before deciding whether to release.
 
 Stop after the selected cases and their cleanup. Do not add refusal cases, fixture changes or extra releases without a new scope decision from the owner.

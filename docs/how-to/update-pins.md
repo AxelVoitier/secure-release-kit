@@ -40,7 +40,17 @@ A later cutoff admits newer transitive dependencies even if both named tools sta
 
 ## Check the changed files
 
-Repeat the inventory command and compare the duplicate values. Check that the diff contains only the requested pin updates and their corresponding documentation. In the original kit, update the pin table in the configuration reference alongside the workflow edits. In an adopting project, note intentional pin differences in any existing [deployment notes](../reference/deployment-notes.md). Keep the upstream source revision as the comparison baseline for a local pin update.
+Repeat the inventory command and compare the duplicate values. Check that the diff contains only the requested pin updates and their corresponding documentation.
+
+When maintaining the original kit, update the pin table in the configuration reference alongside the workflow edits. Also update the installation tutorial’s pinned CI example whenever its action SHAs, release comments or uv version change. Keep the runtime-licence scanner example aligned with the kit’s `cyclonedx-bom` version and check that its command still works. Search the affected documentation for the old pin literals, for example:
+
+```bash
+rg -n --fixed-strings 'OLD_PIN_LITERAL' docs
+```
+
+Inspect matches before editing. The checkout tag used as an illustration in this guide and immutable action-documentation links in the rationale and adaptation guides can intentionally describe a particular revision. Keep those references when they still serve their purpose.
+
+In an adopting project, note intentional pin differences in any existing [deployment notes](../reference/deployment-notes.md). Keep the upstream source revision as the comparison baseline for a local pin update.
 
 In the original kit, run its quick suite on the changed templates. For an adopting project, run the upstream kit's suite, then lint and test the installed files using the [installed-file checks](test.md#check-the-installed-files-as-well). The quick suite always reads the kit's own templates.
 

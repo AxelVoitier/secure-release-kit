@@ -10,7 +10,7 @@ Use the smallest set of checks that exercises the behaviour you changed. Run loc
 
 ## Run the quick checks
 
-Use a Git checkout of the kit on Linux, with Python 3.11 or later, Bash, Git, GNU coreutils, `patch` and `uv`. Run these commands from the kit root. The locked documentation environment supplies PyYAML.
+Use a Git checkout of the kit on Linux, with Python 3.11 or later, Bash, Git, GNU coreutils, `patch`, `jq` and `uv`. Run these commands from the kit root. The locked documentation environment supplies PyYAML.
 
 ```bash
 uv sync --locked --group docs

@@ -8,7 +8,7 @@ For a workflow change, identify the job and the claim its step makes. Each job h
 
 Preserve imperative step names and check order when improving readability, and place a short `# Proves:` comment above each check step. Within a long step, separate checks with `# ---- <claim> ----` comments and give intermediate values names. Put each shell check on its own line or in its own block. When rejecting an input, use the surrounding step's `fail` helper to explain the reason to a maintainer working on a copied workflow.
 
-From the kit repository root on Linux, install the locked documentation environment with uv and run the local suite. You need Python 3.11 or later, Bash, Git, GNU coreutils, `patch` and `uv`.
+From the kit repository root on Linux, install the locked documentation environment with uv and run the local suite. You need Python 3.11 or later, Bash, Git, GNU coreutils, `patch`, `jq` and `uv`.
 
 ```bash
 uv sync --locked --group docs
