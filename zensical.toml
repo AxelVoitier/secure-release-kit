@@ -47,6 +47,13 @@ nav = [
 name = "tarn"
 logo = "assets/logo.svg"
 favicon = "assets/favicon.svg"
+features = [
+  "navigation.tabs", "navigation.indexes", "navigation.sections",
+  "navigation.path", "navigation.top", "navigation.footer",
+  "navigation.instant", "navigation.instant.prefetch", "navigation.instant.progress",
+  "toc.follow", "search.suggest", "search.highlight",
+  "content.code.copy", "content.code.annotate", "content.tabs.link", "content.tooltips",
+]
 
 # Check this exclusion against the installed Tarn and Zensical versions.
 # The pinned Zensical version may otherwise copy theme internals into the site.
