@@ -85,7 +85,7 @@ The installed workflows run their commands inline. The kit's `tools/` directory 
 
 The builder resolves your build dependencies into `build-constraints.txt`, a lock file containing exact versions and hashes. It generates this file afresh in CI, then includes it in your source distribution (sdist), so the wheel built from that archive uses the same dependencies. The file must be absent from your committed checkout and included by your backend when CI creates the sdist.
 
-Edit your project's `pyproject.toml` using the tab matching its backend. Merge entries into existing tables. The backend versions below support SPDX licence expressions, which the builder reads from package metadata for the SBOM. See the [packaging metadata guidance](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license-and-license-files) for licence fields.
+Edit your project's `pyproject.toml` using the tab matching its backend. Merge entries into existing tables. See the [packaging metadata guidance](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license-and-license-files) for licence fields.
 
 === "Hatchling"
 
@@ -293,6 +293,10 @@ mkdir -p .github
 
 Use `.github/release-signers` for SSH keys or `.github/release-signers.asc` for GPG keys. If someone else supplies a key, verify its fingerprint over a channel you already trust.
 
+The workflow reads the trusted signer files from your default branch and requires each `v*` release tag to point to a commit in that branch's history. It compares their checksums with `RELEASE_SIGNERS_SHA256`, a repository variable stored separately in your project's GitHub settings. To replace a trusted signing key and pass this check, an attacker would need to change both the files on that branch and the variable.
+
+The same collaborator can have access to both, so this check does not by itself require two independent people. See [repository variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository) for who can change the variable.
+
 Print the checksum for the public signer file you selected:
 
 === "SSH"
@@ -307,7 +311,16 @@ Print the checksum for the public signer file you selected:
     sha256sum .github/release-signers.asc
     ```
 
-If you use both formats, run both commands. In **Settings → Secrets and variables → Actions → Variables → New repository variable**, create `RELEASE_SIGNERS_SHA256`. Paste one output line per file, including the digest, two spaces and `.github/` path.
+If you use both formats, run both commands. On GitHub, open **your project's repository**, then **Settings → Secrets and variables → Actions → Variables → New repository variable**. Enter `RELEASE_SIGNERS_SHA256` in **Name**. In **Value**, paste one output line per file, including the digest, two spaces and `.github/` path.
+
+For a project using both SSH and GPG signing, the value looks like this, with illustrative digests:
+
+```text title="RELEASE_SIGNERS_SHA256 — example value"
+f9710974be1f2176e5e5bf9bdc7b0f936e5916918f61899efc76b53856e39492  .github/release-signers
+2e2f7ba93b949dc6b96c4d65469875e9d5c75b742d88b6c6304276317864c7ca  .github/release-signers.asc
+```
+
+Use your own checksum output, then click **Add variable**. If you use only one signing format, the value contains only its line.
 
 Commit and push the installation files to your default branch through your project's usual process before releasing. The published public signer files must be the same files you hashed. This push starts ordinary CI from step 3. Your private key and its passphrase stay on your machine or hardware token.
 
@@ -334,8 +347,6 @@ Commit and push the installation files to your default branch through your proje
     ```
 
     The whole command must succeed. Read back `RELEASE_SIGNERS_SHA256` and compare every line with this output. A local checksum alone does not establish that the matching file reached the default branch. If the push or variable readback is unavailable, report it as pending.
-
-The checksum helps detect an unnoticed signer-file change when access to the files and variable is controlled. GitHub lets repository collaborators/writers edit variables. Check actual access before treating a key change as requiring two independent people. See [repository variable permissions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository).
 
 ## 5. Protect the branch, tags and approval gate
 
