@@ -13,6 +13,34 @@ rg -n 'uses:|PYTHON_VERSION:|UV_VERSION:|keep in sync with UV_VERSION|PYPI_ATTES
 
 Use existing update proposals as leads, checking their target branch and proposed versions against the files you are editing. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. See [Configure notifications and scans](notifications.md) for update discovery and [Workflow pins](../reference/configuration.md#workflow-pins) for the current values.
 
+## Update release Python manually
+
+Renovate does not update the release pipeline's Python pin. Its Python datasource
+has no release timestamp, and a Python release can precede its availability in
+the pinned uv. Check the exact stable version's release date on
+[Python.org](https://www.python.org/downloads/) and require at least seven full
+days before adopting it. Record the source and date in the change description.
+
+On the release runner's operating system and architecture, use the exact
+`UV_VERSION` from the workflows to run the following in a fresh temporary
+installation directory. Replace the example candidate with the version under
+review and check `uv --version` against the workflow pin first.
+
+```bash
+candidate=3.14.6
+uv --version
+python_install_dir=$(mktemp -d)
+UV_PYTHON_INSTALL_DIR="$python_install_dir" uv python install "$candidate"
+UV_PYTHON_INSTALL_DIR="$python_install_dir" uv run --no-project \
+  --python "$candidate" python -c 'import platform; print(platform.python_version())'
+```
+
+Require the reported version to equal the candidate. A local check on another
+platform does not establish availability on the release runner. If the pinned uv
+cannot install it, keep the current Python pin or review a uv update separately.
+Change `PYTHON_VERSION` in `build.yml` and `release.yml` together. Keep browser,
+documentation and supported-test-matrix interpreters under their own policy.
+
 ## Verify each action commit
 
 For each proposed action SHA, look up the exact release tag in the publisher's repository. For example, these commands show how to review the kit's checkout pin. Substitute the action repository and the exact candidate release tag for an update.
