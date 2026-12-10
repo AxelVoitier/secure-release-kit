@@ -33,8 +33,8 @@ def validate_hosted_workflow(path: Path) -> None:
         raise ValueError('hosted publish and verify jobs must use the TestPyPI index')
     if publisher['env']['UPLOAD_URL'] != index + '/legacy/':
         raise ValueError('hosted upload must target TestPyPI')
-    if publisher['needs'] != ['origin-check', 'build']:
-        raise ValueError('hosted publisher must depend on origin-check and build')
+    if publisher['needs'] != ['origin-check', 'build', 'release-tools']:
+        raise ValueError('hosted publisher must depend on origin-check, build and release-tools')
     if not any(
         step.get('name') == 'Check CI tested these wheel bytes' for step in publisher['steps']
     ):
@@ -53,7 +53,7 @@ def main() -> None:
         candidate = Path(temp) / 'copy'
         workflows = candidate / '.github/workflows'
         workflows.mkdir(parents=True)
-        for name in ('build.yml', 'ci.yml', 'release.yml'):
+        for name in ('build.yml', 'ci.yml', 'release.yml', 'release-tools.yml'):
             shutil.copy2(SOURCE / name, workflows / name)
         subprocess.run(
             ['patch', '--batch', '--fuzz=0', '-p1', '-i', str(PATCH)], cwd=candidate, check=True

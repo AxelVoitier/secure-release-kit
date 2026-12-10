@@ -219,7 +219,7 @@ class PortableStepTests(unittest.TestCase):
                 original_yaml = yaml.safe_load(source.read_text())
                 # Reverse only the self-repository syntax rewrite before comparing the documents.
                 expanded_source = expanded.read_text().replace(
-                    'uses: ./.github/workflows/build.yml', 'uses: $/.github/workflows/build.yml'
+                    'uses: ./.github/workflows/', 'uses: $/.github/workflows/'
                 )
                 self.assertEqual(yaml.safe_load(expanded_source), original_yaml)
 

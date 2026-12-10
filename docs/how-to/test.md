@@ -38,14 +38,14 @@ ruff format --check tools tests
 pyright
 ```
 
-For pin changes, compare actual SHAs and duplicated values across all three workflows against [Configuration and pins](../reference/configuration.md). The maintenance tests count Renovate matches, but do not establish that duplicated values agree.
+For pin changes, compare actual SHAs and duplicated values across the workflow pin sources against [Configuration and pins](../reference/configuration.md). The maintenance tests count Renovate matches, but do not establish that duplicated values agree.
 
 ### Check the installed files as well
 
 For an adopting project, run the source suite in a separate kit checkout at the recorded baseline or proposed upstream revision. Then lint the actual installed workflows in the adopting checkout. Include any files across which the project split its CI:
 
 ```bash
-workflows=(.github/workflows/{build,ci,release}.yml)
+workflows=(.github/workflows/{build,ci,release,release-tools}.yml)
 actionlint "${workflows[@]}"
 zizmor --offline "${workflows[@]}"
 ```

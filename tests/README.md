@@ -16,7 +16,7 @@ source .venv/bin/activate
 python3 tools/quick_checks.py
 ```
 
-The locked environment supplies PyYAML. Expect three template workflows to
+The locked environment supplies PyYAML. Expect four template workflows to
 parse and all local unit and step tests to pass. Missing linters print `SKIP`,
 which means they were not checked. For workflow changes, install `actionlint`
 and `zizmor` on `PATH`, then require both:

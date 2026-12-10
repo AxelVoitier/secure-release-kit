@@ -175,7 +175,7 @@ An uninterrupted run demonstrates selection of a missing wheel when the sdist al
 
 ## Return the test repository to its baseline
 
-Remove any temporary fixture changes and signer trust introduced by your selected cases through the test repository's normal review process. Compare its three workflows with a newly generated TestPyPI-only copy, accounting for intentional local adaptations. Read back the protected environments, signer checksum and tag rulesets. Keep test-only workflows confined to the test repository and temporary copy. Preserve published versions and tags.
+Remove any temporary fixture changes and signer trust introduced by your selected cases through the test repository's normal review process. Compare its four workflows with a newly generated TestPyPI-only copy, accounting for intentional local adaptations. Read back the protected environments, signer checksum and tag rulesets. Keep test-only workflows confined to the test repository and temporary copy. Preserve published versions and tags.
 
 ## Interpret the results
 

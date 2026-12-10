@@ -41,8 +41,13 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if {path.name for path in WORKFLOWS} != {'build.yml', 'ci.yml', 'release.yml'}:
-        raise SystemExit('expected three workflow templates')
+    if {path.name for path in WORKFLOWS} != {
+        'build.yml',
+        'ci.yml',
+        'release.yml',
+        'release-tools.yml',
+    }:
+        raise SystemExit('expected four workflow templates')
     for path in WORKFLOWS:
         workflow = yaml.safe_load(path.read_text())
         match workflow:
@@ -50,7 +55,7 @@ def main() -> int:
                 continue
             case _:
                 raise SystemExit(f'invalid workflow structure: {path}')
-    print('PASS: three workflow templates parse', flush=True)
+    print('PASS: four workflow templates parse', flush=True)
 
     run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py'])
 

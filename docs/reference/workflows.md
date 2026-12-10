@@ -9,10 +9,11 @@ Paths below refer to the deployed repository. The kit ships these files under `t
 | Workflow | Starts on | Contract |
 | --- | --- | --- |
 | `.github/workflows/ci.yml` | Push to `main`, push of a `v*` tag, or pull request | Calls the builder with `attest: false` and tests the resulting wheel. |
+| `.github/workflows/release-tools.yml` | `workflow_call` | Checks the effective release pins and launches both release tools. |
 | `.github/workflows/build.yml` | `workflow_call` | Both callers use `$/.github/workflows/build.yml` at the caller's commit. The builder has no deployment environment. |
 | `.github/workflows/release.yml` | Push of a `v*` tag | One concurrency group per full ref, `release-${{ github.ref }}`, with `cancel-in-progress: false`. A later run for the same tag cannot interrupt an active publication. |
 
-All three workflows declare `permissions: {}` at the top level. The tables below list each job's declared token scopes. An empty map grants no repository token scopes. Actions has a separate runtime token for artifacts and caches. All jobs that execute steps use `ubuntu-latest`.
+All four workflows declare `permissions: {}` at the top level. The tables below list each job's declared token scopes. An empty map grants no repository token scopes. Actions has a separate runtime token for artifacts and caches. All jobs that execute steps use `ubuntu-latest`.
 
 ### Tag and version
 
@@ -62,9 +63,25 @@ Callers read these values as `needs.build.outputs.<name>`. A file travels in an 
 
 Inside the builder, `build-sdist` also supplies `lock-sha256` to `build-wheel`. Under the default wheel-only resolution rule, the lock step records this digest before running the build backend. Distribution digests describe the files after the backend produces them.
 
+## Release-tool preflight
+
+`release-tools.yml` is called by both CI and the release. Its only job has
+`contents: read`, no deployment environment and no publishing credentials. It
+reads the literal pins from `build.yml` and `release.yml`, rejects disagreement
+between their Python, uv or cutoff values, installs that managed Python, then
+resolves and launches `cyclonedx-py --help` and `pypi-attestations --help` with
+the same tool pins and cutoff used later in the release. Hosted caching is off.
+It reads workflow files only and runs no package code.
+
+An unavailable Python, incompatible tool or cutoff that excludes a required
+upload fails the check. The error names the effective pins and directs the
+maintainer to the resolver error and cutoff. CI cannot build until preflight
+passes. The release runs it after `origin-check`; `publish-testpypi` requires
+it directly. Post-upload byte and provenance verification still runs in full.
+
 ## Project CI
 
-The `build` job has no dependencies and calls the builder with the ceiling above. The `test` job needs `build`, declares `permissions: {}` and uses no deployment environment. The template runs the test on Python 3.10 and 3.14. Each matrix job downloads the `wheel` artifact, checks the named file against `wheel-sha256`, installs it with pytest, removes the checkout's `src` directory and runs the project's tests.
+The `build` job depends on `release-tools` and calls the builder with the ceiling above. The `test` job needs `build`, declares `permissions: {}` and uses no deployment environment. The template runs the test on Python 3.10 and 3.14. Each matrix job downloads the `wheel` artifact, checks the named file against `wheel-sha256`, installs it with pytest, removes the checkout's `src` directory and runs the project's tests.
 
 The release selects CI runs by commit SHA, push event and `head_branch` equal to the tag name. It excludes its own run. A branch push with the same name at the same commit can also match. Every matching run must finish successfully, and at least one must reference this repository's `.github/workflows/build.yml`. No CI workflow name is configured.
 
@@ -76,7 +93,8 @@ A release job requires successful direct dependencies. Only the two publisher jo
 | --- | --- | --- | --- |
 | `origin-check` | None | `contents: read`, `actions: read` | Checks the signed tag, signer files, environment protections, tag rulesets and CI. Exports `version`, `prerelease` and `ci-runs` (space-separated IDs of matching runs that used the builder). |
 | `build` | `origin-check` | `contents: read`, `id-token: write`, `attestations: write` | Calls the builder with `attest: true` and the tag version. |
-| `publish-testpypi` | `origin-check`, `build` | `contents: read`, `id-token: write`, `actions: read` | Enters `testpypi`. Checks the tag and build digests. By default it downloads the wheel from every run in `ci-runs` and hashes the file itself. A missing or different wheel stops staging. This optional comparison alone uses `actions: read` here. |
+| `release-tools` | `origin-check` | `contents: read` | Calls the release-tool preflight. |
+| `publish-testpypi` | `origin-check`, `build`, `release-tools` | `contents: read`, `id-token: write`, `actions: read` | Enters `testpypi`. Checks the tag and build digests. By default it downloads the wheel from every run in `ci-runs` and hashes the file itself. A missing or different wheel stops staging. This optional comparison alone uses `actions: read` here. |
 | `verify-testpypi` | `origin-check`, `build`, `publish-testpypi` | `contents: read`, `attestations: read` | Reads TestPyPI and expects publisher environment `testpypi`. |
 | `publish-pypi` | `origin-check`, `build`, `verify-testpypi` | `contents: read`, `actions: read`, `id-token: write` | Enters `pypi` through the configured approval gate. Rechecks protections on both environments, then checks the tag and distribution digests before upload. |
 | `verify-pypi` | `origin-check`, `build`, `publish-pypi` | `contents: read`, `attestations: read` | Reads PyPI and expects publisher environment `pypi`. Exports `sdist-provenance-sha256` and `wheel-provenance-sha256` and uploads both provenance files. |

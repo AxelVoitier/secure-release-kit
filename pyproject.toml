@@ -55,6 +55,7 @@ pydocstyle.convention = "google"
 "tools/{check_release_drafts,check_repo,prepare_testpypi_only,quick_checks,repo_settings}.py" = ["T201", "S603", "S607"]
 "tools/runstep.py" = ["S603", "S607", "S108"]
 "tests/test_portable_steps.py" = ["S603", "S607", "S106"]
+"tests/test_release_tools.py" = ["S603", "S607"]
 # The API transport decodes different JSON shapes depending on the endpoint.
 "tools/repo_settings.py" = ["ANN401"]
 # Fixture tokens and boolean assertions are inputs to local tests.

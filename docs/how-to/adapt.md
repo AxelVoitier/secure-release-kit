@@ -6,7 +6,7 @@ Adapt the builder and CI to your package's layout, version source and tests. The
 
 CI must test the installed wheel that `build.yml` produces. Testing an editable install or rebuilding the package in the test job would test a different input. The supplied `ci.yml` implements this contract for a `src/` layout with `pytest`, a `tests/` directory and Python 3.10/3.14. Adapt those assumptions even if your project has no existing CI.
 
-If you already have CI, add a reusable-workflow job calling the copied `.github/workflows/build.yml`, with `attest: false`, and make your wheel-test job depend on it. Use the `build` job in the supplied `ci.yml` as the starting point, including its permission grants: GitHub checks the called workflow's requested permissions even when its attestation jobs are skipped. The call selects the builder at the caller's commit. Run this CI on release tag pushes as well as the branches and pull requests you normally test.
+If you already have CI, copy the `release-tools` job from the supplied `ci.yml` and make your build job depend on it. This checks both release tools before package checks run. Then add a reusable-workflow job calling the copied `.github/workflows/build.yml`, with `attest: false`, and make your wheel-test job depend on it. Use the `build` job in the supplied `ci.yml` as the starting point, including its permission grants: GitHub checks the called workflow's requested permissions even when its attestation jobs are skipped. The call selects the builder at the caller's commit. Run this CI on release tag pushes as well as the branches and pull requests you normally test.
 
 Connect the test job to the builder as follows. Here `build` is the caller's job ID:
 
