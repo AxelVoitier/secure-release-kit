@@ -40,6 +40,15 @@ class MaintenanceConfigTests(unittest.TestCase):
                         found[manager['depNameTemplate']] += len(matches)
             self.assertEqual(found, expected, prefix)
 
+    def test_routine_tool_proposals_wait_for_release_age(self) -> None:
+        config = json.loads((ROOT / '.github/renovate.json').read_text())
+        for name in ('uv', 'astral-sh/uv', 'cyclonedx-bom', 'pypi-attestations'):
+            rules = [rule for rule in config['packageRules']
+                     if name in rule.get('matchPackageNames', [])]
+            self.assertEqual(len(rules), 1, name)
+            self.assertEqual(rules[0]['minimumReleaseAge'], '7 days')
+            self.assertEqual(rules[0].get('internalChecksFilter'), 'strict', name)
+
     def test_uv_managers_accept_bare_release_tags(self) -> None:
         config = json.loads((ROOT / '.github/renovate.json').read_text())
         for manager in config['customManagers']:
