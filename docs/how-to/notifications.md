@@ -20,10 +20,12 @@ Preserve Renovate's seven-day minimum release age for uv, `cyclonedx-bom` and `p
 | Pin | Expected Renovate discovery | Manual source when reviewing updates or advisories |
 | --- | --- | --- |
 | External actions | The action repository and current commit for every external `uses:` line. | The action publisher's release tags and security advisories. |
-| Python | `python` in both `build.yml` and `release.yml`. | [Python releases](https://www.python.org/downloads/) and security announcements. |
+| Release Python | No automated update in `build.yml` or `release.yml`. Update both manually using the [Python maintenance procedure](update-pins.md#update-release-python-manually). | [Python releases](https://www.python.org/downloads/) and security announcements. |
 | uv | `astral-sh/uv` for both workflow environment values and the repeated literal in the CI setup step. | [uv releases](https://github.com/astral-sh/uv/releases). Both custom uv managers use bare release tags. Check successful release lookup as well as extraction. |
 | SBOM generator | `cyclonedx-bom` from `build.yml`, using the PyPI data source. | [PyPI release history](https://pypi.org/project/cyclonedx-bom/#history) and publisher advisories. |
 | Attestation verifier | `pypi-attestations` from `release.yml`, using the PyPI data source. | [PyPI release history](https://pypi.org/project/pypi-attestations/#history) and publisher advisories. |
+
+The release Python exclusion applies only to `build.yml` and `release.yml`. Browser and documentation Python versions can still be discovered by the GitHub Actions manager. Give those interpreters their own update policy when adopting the configuration.
 
 If you adapted CI, check that Renovate still finds its uv version. The supplied custom manager matches the literal and comment used in `ci.yml`, so changing that form can require a matching configuration change.
 
@@ -33,7 +35,7 @@ To check the shipped patterns locally, run this optional check from the kit chec
 python3 -m unittest discover -s tests -p test_maintenance_config.py -v
 ```
 
-It matches seven version literals in each layout and checks the action file patterns. A successful service run is still needed to establish that the app can read your repository and look up those releases.
+It matches five version literals in each layout and checks the action file patterns. A successful service run is still needed to establish that the app can read your repository and look up those releases.
 
 ## 3. Enable alerts and select delivery
 

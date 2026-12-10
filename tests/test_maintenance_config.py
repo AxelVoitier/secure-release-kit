@@ -11,14 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MaintenanceConfigTests(unittest.TestCase):
-    def test_original_and_deployed_configs_discover_every_manual_pin(self) -> None:
+    def test_original_and_deployed_configs_discover_automated_pins(self) -> None:
         original = json.loads((ROOT / '.github/renovate.json').read_text())
         deployed = json.loads((ROOT / 'template/_github/renovate.json').read_text())
         self.assertEqual(original, deployed)
         self.assertFalse(original['automerge'])
 
         expected = {
-            'python': 2,
             'uv': 3,
             'cyclonedx-bom': 1,
             'pypi-attestations': 1,
@@ -37,6 +36,7 @@ class MaintenanceConfigTests(unittest.TestCase):
                             '(?<currentValue>', '(?P<currentValue>'
                         )
                         matches = re.findall(python_pattern, source)
+                        self.assertIn(manager['depNameTemplate'], expected)
                         found[manager['depNameTemplate']] += len(matches)
             self.assertEqual(found, expected, prefix)
 
