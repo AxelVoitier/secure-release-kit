@@ -18,7 +18,7 @@ uv pip install --python runtime/bin/python 'packaging==25.0'
 Run CycloneDX against the environment’s interpreter. Replace `runtime/bin/python` with your deployment interpreter when checking your own project. The `uvx` command runs the scanner in a separate environment so its dependencies stay out of the inventory. See the [CycloneDX environment command](https://cyclonedx-bom-tool.readthedocs.io/en/latest/usage.html#for-python-virtual-environment) for its options and [Kit tool pins](../reference/configuration.md) for the version used below.
 
 ```bash
-uvx --from 'cyclonedx-bom==7.6.0' cyclonedx-py environment runtime/bin/python \
+uvx --from 'cyclonedx-bom==9.0.2' cyclonedx-py environment runtime/bin/python \
   --of JSON -o runtime.cdx.json
 jq '.components[] | {name, version, licenses}' runtime.cdx.json
 ```

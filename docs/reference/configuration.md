@@ -93,11 +93,11 @@ These are the shipped pins. The [pin update guide](../how-to/update-pins.md) cov
 | Identifier | Shipped value | Locations |
 | --- | --- | --- |
 | `PYTHON_VERSION` | `3.14.6` | `build.yml` and `release.yml` |
-| `UV_VERSION` | `0.11.32` | `build.yml` and `release.yml`. The `setup-uv` step in `ci.yml` repeats the literal version. |
+| `UV_VERSION` | `0.13.12` | `build.yml` and `release.yml`. The `setup-uv` step in `ci.yml` repeats the literal version. |
 | `DEFAULT_BUILD_COOLDOWN_DAYS` | `7` | `build.yml` |
-| `TOOLS_EXCLUDE_NEWER` | `2026-11-01T00:00:00Z` | `build.yml` and `release.yml` |
-| `CYCLONEDX_BOM` | `cyclonedx-bom==7.6.0` | `build.yml` |
-| `PYPI_ATTESTATIONS` | `pypi-attestations==0.0.30` | `release.yml` |
+| `TOOLS_EXCLUDE_NEWER` | `2026-12-02T00:00:00Z` | `build.yml` and `release.yml` |
+| `CYCLONEDX_BOM` | `cyclonedx-bom==9.0.2` | `build.yml` |
+| `PYPI_ATTESTATIONS` | `pypi-attestations==0.0.32` | `release.yml` |
 
 `TOOLS_EXCLUDE_NEWER` is a fixed UTC cutoff for `uvx` when it resolves the SBOM and verification tools. Moving the date can change their transitive dependencies even if both direct versions stay the same. The kit selects tool releases at least seven days old. These tool installations use version and upload-date constraints. The package build uses a separate generated hash lock. Both workflows also set `UV_NO_CONFIG` to `1` so uv ignores project configuration in `uv.toml` or `[tool.uv]`.
 

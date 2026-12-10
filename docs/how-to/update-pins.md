@@ -64,6 +64,8 @@ An annotated tag produces two lines. Use the commit on the line ending in `^{}`.
 | Package attestation verifier | Set `PYPI_ATTESTATIONS` to the exact `pypi-attestations==VERSION` in `release.yml`. |
 | Resolution date for both tools | Set the same UTC `TOOLS_EXCLUDE_NEWER` timestamp in both workflows. Check that required release files were available by that date and satisfy the tool-age policy. |
 
+Until tool updates use generated locks, review every Renovate tool PR together with the shared cutoff. A tool release can clear the seven-day minimum age and still be newer than that cutoff, making resolution fail. Move the cutoff in both workflows when needed and review the resulting dependencies for both tools.
+
 A later cutoff admits newer transitive dependencies even if both named tools stay pinned. Treat a date-only change as an update to **both** tools. Exercise SBOM generation and attestation verification with the resulting environment. Keep the package's build cooldown and the builder's fallback cooldown unchanged during routine pin updates. Those settings govern the project's build dependencies, measured against the commit time.
 
 ## Check the changed files
