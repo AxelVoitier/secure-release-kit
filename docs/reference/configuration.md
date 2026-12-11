@@ -95,11 +95,13 @@ These are the shipped pins. The [pin update guide](../how-to/update-pins.md) cov
 | `PYTHON_VERSION` | `3.14.6` | `build.yml` and `release.yml` |
 | `UV_VERSION` | `0.13.12` | `build.yml` and `release.yml`. The `setup-uv` step in `ci.yml` repeats the literal version. |
 | `DEFAULT_BUILD_COOLDOWN_DAYS` | `7` | `build.yml` |
-| `TOOLS_EXCLUDE_NEWER` | `2026-12-02T00:00:00Z` | `build.yml` and `release.yml` |
-| `CYCLONEDX_BOM` | `cyclonedx-bom==9.0.2` | `build.yml` |
-| `PYPI_ATTESTATIONS` | `pypi-attestations==0.0.32` | `release.yml` |
+| SBOM dependency group | `cyclonedx-bom==9.0.2` | `.github/release-tools/pyproject.toml`, `sbom` group |
+| Verification dependency group | `pypi-attestations==0.0.32` | `.github/release-tools/pyproject.toml`, `verify` group |
+| Tool resolution cooldown | `exclude-newer = "7 days"` | `.github/release-tools/pyproject.toml`, `[tool.uv]` |
 
-`TOOLS_EXCLUDE_NEWER` is a fixed UTC cutoff for `uvx` when it resolves the SBOM and verification tools. Moving the date can change their transitive dependencies even if both direct versions stay the same. The kit selects tool releases at least seven days old. These tool installations use version and upload-date constraints. The package build uses a separate generated hash lock. Both workflows also set `UV_NO_CONFIG` to `1` so uv ignores project configuration in `uv.toml` or `[tool.uv]`.
+The dedicated tool project commits `uv.lock` alongside its manifest. The seven-day cooldown applies when generating or updating that lock. Build and verification read these files at the workflow revision, copy them into an isolated temporary project and run `uv sync --locked --no-build` for the required dependency group. An inconsistent manifest and lock fails instead of resolving a replacement. The explicit tool configuration prevents discovery of the package project’s uv settings.
+
+The committed lock replaces the fixed `TOOLS_EXCLUDE_NEWER` date. It preserves the same dependency choices on reruns while allowing Renovate to propose direct and transitive updates together, without a manual cutoff edit. The package’s build-dependency lock and commit-relative cooldown remain separate. See [Update tool pins](../how-to/update-pins.md) for reviewing lock changes.
 
 The workflow runs each external action at the commit in its `uses:` line. The release tag in the YAML comment identifies that commit for review. Repeated uses of the same action share a pin.
 
@@ -109,7 +111,7 @@ The workflow runs each external action at the commit in its `uses:` line. The re
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | Build, CI, release |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | Build, release |
 | `actions/attest` | `v4.2.2` | `1e69f48acb82d1966a394da916b4c1698aa569d6` | Build |
-| `astral-sh/setup-uv` | `v10.3.3` | `68559e99cc807c1eb7e9238fd43a15bba460eec2` | Build, CI, release |
+| `astral-sh/setup-uv` | `v10.4.2` | `36300bab3f61b84e19f32b6bd26b7897f3c7e951` | Build, CI, release |
 | `pypa/gh-action-pypi-publish` | `v1.14.3` | `7245906fb61fa33a13554f9d5fb856fe61758086` | Release |
 
 ## Project CI and supported workflow edits

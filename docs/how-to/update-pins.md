@@ -7,8 +7,9 @@ Use this guide to review and update tool pins in the kit or an adopting project.
 Work from the kit root or the adopting project root. In Bash, set `wf=template/_github/workflows` in the original kit, or `wf=.github/workflows` in an adopting project. Adjust the CI path if the deployment uses its own workflow. List every occurrence before editing.
 
 ```bash
-rg -n 'uses:|PYTHON_VERSION:|UV_VERSION:|keep in sync with UV_VERSION|PYPI_ATTESTATIONS:|CYCLONEDX_BOM:|TOOLS_EXCLUDE_NEWER:|DEFAULT_BUILD_COOLDOWN_DAYS:' \
-  "$wf"/{build,ci,release}.yml
+rg -n 'uses:|PYTHON_VERSION:|UV_VERSION:|keep in sync with UV_VERSION|DEFAULT_BUILD_COOLDOWN_DAYS:' \
+  "$wf"/{build,ci,release,release-tools}.yml
+cat "$wf/../release-tools/pyproject.toml"
 ```
 
 Use existing update proposals as leads, checking their target branch and proposed versions against the files you are editing. Read the publisher's release notes and advisories, check the release date and choose a stable version at least seven days old. Check the action publisher's repository, Python release pages, uv's GitHub releases and both projects on PyPI as applicable. Review breaking changes against the actual runner, Python version and options used in the workflow. See [Configure notifications and scans](notifications.md) for update discovery and [Workflow pins](../reference/configuration.md#workflow-pins) for the current values.
@@ -38,7 +39,7 @@ UV_PYTHON_INSTALL_DIR="$python_install_dir" uv run --no-project \
 Require the reported version to equal the candidate. A local check on another
 platform does not establish availability on the release runner. If the pinned uv
 cannot install it, keep the current Python pin or review a uv update separately.
-Change `PYTHON_VERSION` in `build.yml` and `release.yml` together. Keep browser,
+Change `PYTHON_VERSION` in `build.yml` and `release.yml` together. If the Python minor version changes, align `requires-python` in the release-tool manifest and regenerate its `uv.lock` with the pinned uv. Renovate leaves this constraint under manual maintenance too. Require the release-tool preflight to pass for the new combination. Keep browser,
 documentation and supported-test-matrix interpreters under their own policy.
 
 ## Verify each action commit
@@ -60,13 +61,27 @@ An annotated tag produces two lines. Use the commit on the line ending in `^{}`.
 | --- | --- |
 | Python for the release pipeline | Set the same `PYTHON_VERSION` in `build.yml` and `release.yml`. The project's supported CI test matrix is a separate choice. |
 | uv | Set `UV_VERSION` in both workflows and the literal `version:` input to `setup-uv` in `ci.yml`. The commit for the `setup-uv` action is a separate pin. |
-| SBOM tool | Set `CYCLONEDX_BOM` to the exact `cyclonedx-bom==VERSION` in `build.yml`. |
-| Package attestation verifier | Set `PYPI_ATTESTATIONS` to the exact `pypi-attestations==VERSION` in `release.yml`. |
-| Resolution date for both tools | Set the same UTC `TOOLS_EXCLUDE_NEWER` timestamp in both workflows. Check that required release files were available by that date and satisfy the tool-age policy. |
+| SBOM tool | Update `cyclonedx-bom==VERSION` in the tool manifest’s `sbom` group and regenerate the adjacent `uv.lock`. |
+| Package attestation verifier | Update `pypi-attestations==VERSION` in the tool manifest’s `verify` group and regenerate the adjacent `uv.lock`. |
 
-Until tool updates use generated locks, review every Renovate tool PR together with the shared cutoff. A tool release can clear the seven-day minimum age and still be newer than that cutoff, making resolution fail. Move the cutoff in both workflows when needed and review the resulting dependencies for both tools.
+## Review the release-tool lock
 
-A later cutoff admits newer transitive dependencies even if both named tools stay pinned. Treat a date-only change as an update to **both** tools. Exercise SBOM generation and attestation verification with the resulting environment. Keep the package's build cooldown and the builder's fallback cooldown unchanged during routine pin updates. Those settings govern the project's build dependencies, measured against the commit time.
+The tool project is `template/_github/release-tools/` in the kit and
+`.github/release-tools/` in an adopting repository. Renovate’s native `pep621` manager handles the tool manifest and generates the adjacent uv lock update in the same proposal. It is scoped to the release-tool project, leaving the package’s own dependency policy separate. Its Python constraint remains manual. Review both files together,
+including added, removed and upgraded transitive dependencies. Each adopting
+repository can review and merge its tool updates independently of an upstream
+kit release.
+
+For a manual update, use the workflow’s pinned uv version, edit the dependency
+group in the manifest, then run `uv lock --directory "$wf/../release-tools"`.
+Keep `[tool.uv].exclude-newer = "7 days"` when resolving updates. Do not edit the
+generated lock by hand or restore the retired fixed cutoff.
+
+Require release-tool preflight to pass. It checks manifest/lock consistency and
+launches both tools using locked, wheel-only installations. Also exercise SBOM
+generation and attestation verification when their tools or dependencies change.
+Keep the package’s build cooldown and the builder’s fallback unchanged. Those
+settings govern build dependencies relative to the package commit time.
 
 ## Check the changed files
 

@@ -42,7 +42,7 @@ Both caller jobs grant `contents: read`, `id-token: write` and `attestations: wr
 | `attest-sdist` | `build-sdist` | `id-token: write`, `attestations: write` | Runs when `attest` is true. Checks the sdist digest and signs those bytes. |
 | `build-wheel` | `build-sdist`, `attest-sdist` | `contents: read`, `attestations: read` | Requires a successful sdist build and attestation, or a skipped attestation with `attest: false`. Skips on cancellation. Checks the embedded lock digest and builds one `.whl` from the sdist alone. |
 | `attest-wheel` | `build-wheel` | `id-token: write`, `attestations: write` | Runs when `attest` is true. Checks and signs the wheel. |
-| `sbom` | `build-sdist`, `build-wheel` | `{}` | Runs after a successful wheel build unless cancelled. Checks both distribution digests and writes `sbom.cdx.json`. |
+| `sbom` | `build-sdist`, `build-wheel` | `contents: read` | Runs after a successful wheel build unless cancelled. Checks both distribution digests and writes `sbom.cdx.json`. |
 | `attest-sbom` | `sbom` | `id-token: write`, `attestations: write` | Runs when `attest` is true. Checks and signs the SBOM. |
 
 All three signing jobs use the same steps. Each downloads its named artifact, checks its file against the producer's SHA-256 output, then runs `actions/attest` with `create-storage-record: false`. The job hashes the resulting bundle and uploads it separately.
@@ -67,17 +67,17 @@ Inside the builder, `build-sdist` also supplies `lock-sha256` to `build-wheel`. 
 
 `release-tools.yml` is called by both CI and the release. Its only job has
 `contents: read`, no deployment environment and no publishing credentials. It
-reads the literal pins from `build.yml` and `release.yml`, rejects disagreement
-between their Python, uv or cutoff values, installs that managed Python, then
-resolves and launches `cyclonedx-py --help` and `pypi-attestations --help` with
-the same tool pins and cutoff used later in the release. Hosted caching is off.
-It reads workflow files only and runs no package code.
+checks that the literal Python and uv pins agree in `build.yml` and `release.yml`
+and installs that managed Python. It reads the tool manifest and lock from the
+workflow revision through a sparse, data-only checkout with persisted Git credentials disabled, copies them to a temporary project and synchronises all tool
+groups with `--locked --no-build`. It then launches `cyclonedx-py --help` and
+`pypi-attestations --help`. Hosted caching is off, and no package code runs.
 
-An unavailable Python, incompatible tool or cutoff that excludes a required
-upload fails the check. The error names the effective pins and directs the
-maintainer to the resolver error and cutoff. CI cannot build until preflight
-passes. The release runs it after `origin-check`; `publish-testpypi` requires
-it directly. Post-upload byte and provenance verification still runs in full.
+An unavailable Python, incompatible tool, inconsistent manifest and lock, or
+missing compatible wheel fails the check. The error directs the maintainer to
+the locked sync diagnostic. CI cannot build until preflight passes. The release
+runs it after `origin-check`, and `publish-testpypi` requires it directly.
+Post-upload byte and provenance verification still runs in full.
 
 ## Project CI
 

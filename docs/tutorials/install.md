@@ -66,6 +66,8 @@ Create `.github/workflows/` in your project, then use this file map:
 | From the kit's `template/_github/` | Destination and action |
 | --- | --- |
 | `workflows/build.yml` | Copy to `.github/workflows/build.yml`, or merge with an existing file at that path. |
+| `workflows/release-tools.yml` | Copy to `.github/workflows/release-tools.yml`. CI and releases both call this preflight. |
+| `release-tools/` | Copy the directory, including `pyproject.toml` and `uv.lock`, to `.github/release-tools/`. |
 | `workflows/release.yml` | Copy to `.github/workflows/release.yml`, or merge with an existing file at that path. |
 | `workflows/ci.yml` | Use as the example for step 3. Adapt its test dependencies, package layout and Python matrix even if you have no existing CI. |
 | `renovate.json` | Copy to `.github/renovate.json`, or merge into the Renovate configuration your project already uses. |
@@ -169,10 +171,16 @@ If you derive versions from Git, check how your version plugin handles a checkou
 
 CI needs to test the package that users will install. It calls `build.yml`, downloads the resulting wheel, verifies its digest and runs your tests against that installed wheel. Later, the release workflow compares its wheel with the one from successful tag CI, tying publication to the bytes your tests exercised.
 
-Open the kit's `template/_github/workflows/ci.yml` alongside your CI workflow. The integration needs a call to the installed `build.yml` with `attest: false`, a test job depending on that call, and a `v*` tag trigger. Add this job under `jobs:`:
+Open the kit's `template/_github/workflows/ci.yml` alongside your CI workflow. The integration needs a call to the installed `build.yml` with `attest: false`, a test job depending on that call, and a `v*` tag trigger. Add these jobs under `jobs:`:
 
 ```yaml title=".github/workflows/ci.yml"
+release-tools:
+  uses: $/.github/workflows/release-tools.yml
+  permissions:
+    contents: read
+
 build:
+  needs: release-tools
   uses: $/.github/workflows/build.yml
   permissions:
     contents: read
@@ -206,9 +214,9 @@ test:
       with:
         name: wheel
         path: wheelhouse
-    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        version: "0.11.32" # keep in sync with UV_VERSION in build.yml / release.yml
+        version: "0.13.12" # keep in sync with UV_VERSION in build.yml / release.yml
         enable-cache: false
     # Proves: the wheel build.yml produced (checked by digest) passes the test suite once installed.
     - name: Test the built wheel
@@ -462,7 +470,7 @@ Automated alerts have coverage gaps, including commit-pinned actions and version
 
     Check Renovate's Dependency Dashboard or repository job log for action SHAs, Python, both uv settings and CI's repeated uv version, `cyclonedx-bom`, and `pypi-attestations` in the build, release and CI files. Report missing dependencies and failed lookups. Confirm Dependabot's job and the intended alert recipient/delivery settings. Check the project's private reporting route, including the GitHub reporting form or monitored email address.
 
-    Report a dated comparison of installed action, Python, uv, SBOM and verification pins against upstream releases and advisories. Check existing update proposals and their base branches. Include duplicated values, `TOOLS_EXCLUDE_NEWER`, and transitive resolution changes when considering a new cutoff. Verify candidate action SHAs against their claimed release tags. Preserve the minimum tool age and build cooldown policies unless the human chooses a change.
+    Report a dated comparison of installed action, Python, uv, SBOM and verification pins against upstream releases and advisories. Check existing update proposals and their base branches. Include duplicated values and the direct and transitive changes in `.github/release-tools/uv.lock`. Require the manifest and lock to agree and the release-tool preflight to pass. Verify candidate action SHAs against their claimed release tags. Preserve the minimum tool age and build cooldown policies unless the human chooses a change.
 
     Keep installed pins unless an update is requested. A known applicable vulnerability requires a human decision before proceeding. Report unavailable checks and service-discovery gaps explicitly. Do not treat copying update configuration or a bot's PR as service activation or validation. Full agent maintenance sessions run on request, not automatically when an alert arrives.
 

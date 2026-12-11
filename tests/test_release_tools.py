@@ -3,6 +3,7 @@
 """Exercise the release-tool preflight through its workflow and command seams."""
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -35,7 +36,7 @@ class ReleaseToolTests(unittest.TestCase):
         self.assertFalse(setup['with']['enable-cache'])
 
     def run_preflight(
-        self, python: str = '3.13.5', cutoff: str = '2026-01-01T00:00:00Z'
+        self, python: str = '3.13.5', *, inconsistent: bool = False
     ) -> subprocess.CompletedProcess[str]:
         workflow = yaml.safe_load((WORKFLOWS / 'release-tools.yml').read_text())
         with tempfile.TemporaryDirectory() as temp:
@@ -44,17 +45,30 @@ class ReleaseToolTests(unittest.TestCase):
             sources.mkdir(parents=True)
             for name in ('build', 'release'):
                 source = yaml.safe_load((WORKFLOWS / f'{name}.yml').read_text())['env']
-                source.update(PYTHON_VERSION=python, TOOLS_EXCLUDE_NEWER=cutoff)
+                source.update(PYTHON_VERSION=python)
                 (sources / f'{name}.yml').write_text(
                     'env:\n' + ''.join(f'  {key}: "{value}"\n' for key, value in source.items())
                 )
+            inputs = work / 'release-tool-inputs/.github/release-tools'
+            shutil.copytree(WORKFLOWS.parent / 'release-tools', inputs)
+            if inconsistent:
+                (inputs / 'uv.lock').write_text('inconsistent lock')
             binary = work / 'bin'
             binary.mkdir()
             uv = binary / 'uv'
             uv.write_text("""#!/bin/bash
 printf '%s\\n' "$*" >> "$COMMAND_LOG"
 if [[ "$*" == *3.99.0* ]]; then echo 'unsupported Python' >&2; exit 1; fi
-if [[ "$*" == *2000-01-01* ]]; then echo 'no solution found before cutoff' >&2; exit 1; fi
+if [[ "$1" == sync ]]; then
+  if [[ "$(cat "$3/uv.lock")" == 'inconsistent lock' ]]; then
+    echo 'lock needs update' >&2; exit 1
+  fi
+  mkdir -p "$UV_PROJECT_ENVIRONMENT/bin"
+  executable="$UV_PROJECT_ENVIRONMENT/bin/cyclonedx-py"
+  printf '#!/bin/sh\\necho cyclonedx-py --help pypi-attestations --help\\n' > "$executable"
+  chmod +x "$UV_PROJECT_ENVIRONMENT/bin/cyclonedx-py"
+  cp "$UV_PROJECT_ENVIRONMENT/bin/cyclonedx-py" "$UV_PROJECT_ENVIRONMENT/bin/pypi-attestations"
+fi
 """)
             uv.chmod(0o755)
             (binary / 'uvx').symlink_to(uv)
@@ -63,6 +77,7 @@ if [[ "$*" == *2000-01-01* ]]; then echo 'no solution found before cutoff' >&2; 
                 'GITHUB_ENV': str(work / 'env'),
                 'GITHUB_OUTPUT': str(work / 'output'),
                 'COMMAND_LOG': str(work / 'commands'),
+                'RUNNER_TEMP': str(work),
             }
             result = None
             for step in workflow['jobs']['check']['steps']:
@@ -85,11 +100,10 @@ if [[ "$*" == *2000-01-01* ]]; then echo 'no solution found before cutoff' >&2; 
             assert result is not None, 'preflight must execute its tools'
             commands = (work / 'commands').read_text()
             self.assertIn('python install 3.13.5', commands)
-            self.assertIn('--from cyclonedx-bom==', commands)
-            self.assertIn('cyclonedx-py --help', commands)
-            self.assertIn('--from pypi-attestations==', commands)
-            self.assertIn('pypi-attestations --help', commands)
-            self.assertIn('--exclude-newer 2026-01-01T00:00:00Z', commands)
+            self.assertIn('--locked --no-build --no-install-project', commands)
+            self.assertIn('--no-default-groups --all-groups --python 3.13.5', commands)
+            self.assertIn('cyclonedx-py --help', result.stdout)
+            self.assertIn('pypi-attestations --help', result.stdout)
             return result
 
     def test_valid_pins_install_python_and_launch_both_tools(self) -> None:
@@ -102,11 +116,11 @@ if [[ "$*" == *2000-01-01* ]]; then echo 'no solution found before cutoff' >&2; 
         self.assertIn('::error::Release-tool preflight failed', result.stdout)
         self.assertIn('PYTHON_VERSION=3.99.0', result.stdout)
 
-    def test_stale_cutoff_fails_with_resolution_diagnostic(self) -> None:
-        result = self.run_preflight(cutoff='2000-01-01T00:00:00Z')
+    def test_inconsistent_manifest_and_lock_fail_preflight(self) -> None:
+        result = self.run_preflight(inconsistent=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('TOOLS_EXCLUDE_NEWER=2000-01-01T00:00:00Z', result.stdout)
-        self.assertIn('cutoff excludes', result.stdout)
+        self.assertIn('manifest and uv.lock together', result.stdout)
+        self.assertIn('lock needs update', result.stderr)
 
 
 if __name__ == '__main__':

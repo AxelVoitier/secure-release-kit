@@ -55,6 +55,7 @@ def main() -> None:
         workflows.mkdir(parents=True)
         for name in ('build.yml', 'ci.yml', 'release.yml', 'release-tools.yml'):
             shutil.copy2(SOURCE / name, workflows / name)
+        shutil.copytree(SOURCE.parent / 'release-tools', candidate / '.github/release-tools')
         subprocess.run(
             ['patch', '--batch', '--fuzz=0', '-p1', '-i', str(PATCH)], cwd=candidate, check=True
         )

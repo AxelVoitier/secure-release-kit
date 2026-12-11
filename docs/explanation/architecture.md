@@ -21,7 +21,7 @@ flowchart TD
         A["attest-sdist<br/>id-token: write, attestations: write"]
         W["build-wheel<br/>contents: read, attestations: read"]
         K["attest-wheel<br/>id-token: write, attestations: write"]
-        M["sbom<br/>no token scopes"]
+        M["sbom<br/>contents: read"]
         N["attest-sbom<br/>id-token: write, attestations: write"]
         S --> A
         S --> W

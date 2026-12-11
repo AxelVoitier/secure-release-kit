@@ -38,6 +38,8 @@ ruff format --check tools tests
 pyright
 ```
 
+For release-tool changes, require the preflight to pass with the committed manifest and lock. A manifest edit without a matching lock update must fail, as must a locked dependency that has no compatible wheel. Exercise actual SBOM generation and provenance verification for updates to those tools.
+
 For pin changes, compare actual SHAs and duplicated values across the workflow pin sources against [Configuration and pins](../reference/configuration.md). The maintenance tests count Renovate matches, but do not establish that duplicated values agree.
 
 ### Check the installed files as well

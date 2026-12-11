@@ -19,8 +19,6 @@ class MaintenanceConfigTests(unittest.TestCase):
 
         expected = {
             'uv': 3,
-            'cyclonedx-bom': 1,
-            'pypi-attestations': 1,
         }
         for prefix in ('template/_github', '.github'):
             found = dict.fromkeys(expected, 0)
@@ -39,6 +37,33 @@ class MaintenanceConfigTests(unittest.TestCase):
                         self.assertIn(manager['depNameTemplate'], expected)
                         found[manager['depNameTemplate']] += len(matches)
             self.assertEqual(found, expected, prefix)
+
+    def test_release_tool_project_uses_native_uv_lock_updates(self) -> None:
+        config = json.loads((ROOT / '.github/renovate.json').read_text())
+        self.assertIn('pep621', config['enabledManagers'])
+        pattern = config['pep621']['managerFilePatterns'][0].strip('/')
+        for prefix in ('template/_github', '.github'):
+            self.assertRegex(f'{prefix}/release-tools/pyproject.toml', pattern)
+        self.assertNotRegex('pyproject.toml', pattern)
+        self.assertTrue((ROOT / 'template/_github/release-tools/uv.lock').is_file())
+        rules = config['packageRules']
+
+        def enabled(path: str, dep_type: str) -> bool:
+            result = True
+            for rule in rules:
+                if 'matchManagers' not in rule or 'pep621' not in rule['matchManagers']:
+                    continue
+                if 'matchFileNames' in rule and path not in rule['matchFileNames']:
+                    continue
+                if 'matchDepTypes' in rule and dep_type not in rule['matchDepTypes']:
+                    continue
+                result = rule.get('enabled', result)
+            return result
+
+        self.assertFalse(enabled('pyproject.toml', 'dependencies'))
+        self.assertTrue(enabled('.github/release-tools/pyproject.toml', 'dependency-groups'))
+        self.assertFalse(enabled('.github/release-tools/pyproject.toml', 'requires-python'))
+        self.assertEqual(rules[0]['internalChecksFilter'], 'strict')
 
     def test_uv_managers_accept_bare_release_tags(self) -> None:
         config = json.loads((ROOT / '.github/renovate.json').read_text())

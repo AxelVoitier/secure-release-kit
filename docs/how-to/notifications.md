@@ -8,13 +8,13 @@ In an adopting project, copy or merge `template/_github/renovate.json` and `temp
 
 In the original kit repository, use the top-level `.github/renovate.json`. It scans the nested `template/_github/workflows/` as well as ordinary `.github/workflows/` files. The nested `dependabot.yml` is only an installation template, so Renovate handles the nested workflows' action updates. Renovate’s [file matching documentation](https://docs.renovatebot.com/modules/manager/github-actions/) describes how it locates workflows.
 
-Preserve Renovate's seven-day minimum release age for uv, `cyclonedx-bom` and `pypi-attestations`. The Dependabot job groups action updates monthly with a seven-day cooldown for version updates. Neither service chooses a new `TOOLS_EXCLUDE_NEWER` cutoff or build cooldown. Those are deliberate policy changes covered by [Update tool pins](update-pins.md) and [Configuration and pins](../reference/configuration.md). Moving the tool cutoff can change transitive dependencies even when direct tool pins stay the same. See [Dependabot cooldown behaviour](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown).
+Preserve Renovate's seven-day minimum release age for uv, `cyclonedx-bom` and `pypi-attestations`. The Dependabot job groups action updates monthly with a seven-day cooldown for version updates. The native `pep621` manager updates the release-tool manifest and adjacent uv lock together. Lock resolution also retains `[tool.uv].exclude-newer = "7 days"`, so transitive candidates must age before entering a new lock. The fixed `TOOLS_EXCLUDE_NEWER` date has been retired. Keep the separate build cooldown unchanged unless deliberately changing policy, as covered by [Update tool pins](update-pins.md) and [Configuration and pins](../reference/configuration.md). See [Dependabot cooldown behaviour](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#cooldown).
 
 ## 2. Enable the bots and check what they find
 
 1. Install the [Mend Renovate GitHub App](https://github.com/apps/renovate). Select your repository and review the requested permissions, which include writing workflow files on update branches, opening pull requests and creating dashboard issues. If installation needs an organisation administrator, have them grant that access. The [Renovate permissions reference](https://docs.renovatebot.com/security-and-permissions/) explains this access.
 2. Complete Renovate onboarding. If it opens a **Configure Renovate** PR, check that it retains your merged kit configuration before merging it. A recognised configuration already on the default branch can onboard the repository without that PR. The [Renovate onboarding guide](https://docs.renovatebot.com/getting-started/installing-onboarding/) covers both paths.
-3. After a run, inspect Renovate's Dependency Dashboard **Detected dependencies** section or repository job log. Check `build.yml`, `release.yml` and your CI workflow under `.github/workflows/`, or `template/_github/workflows/` when maintaining the original kit. Match the extracted dependencies against the table below. Investigate configuration warnings, failed lookups and missing files even if there are no update PRs.
+3. After a run, inspect Renovate's Dependency Dashboard **Detected dependencies** section or repository job log. Check `build.yml`, `release.yml` and your CI workflow under `.github/workflows/`, or `template/_github/workflows/` when maintaining the original kit. Also check the adjacent `release-tools/pyproject.toml` and `uv.lock`, and require update proposals to contain a regenerated lock without artifact-generation errors. Match the extracted dependencies against the table below. Investigate configuration warnings, failed lookups and missing files even if there are no update PRs.
 4. In an adopting project, open **Insights → Dependency graph → Dependabot** after its first run. Inspect the `github-actions` job and its monitored files. Check its job logs if anything is missing. Both bots can propose updates to deployed action pins. See how to [check Dependabot's monitored dependencies](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/list-configured-dependencies).
 
 | Pin | Expected Renovate discovery | Manual source when reviewing updates or advisories |
@@ -22,10 +22,10 @@ Preserve Renovate's seven-day minimum release age for uv, `cyclonedx-bom` and `p
 | External actions | The action repository and current commit for every external `uses:` line. | The action publisher's release tags and security advisories. |
 | Release Python | No automated update in `build.yml` or `release.yml`. Update both manually using the [Python maintenance procedure](update-pins.md#update-release-python-manually). | [Python releases](https://www.python.org/downloads/) and security announcements. |
 | uv | `astral-sh/uv` for both workflow environment values and the repeated literal in the CI setup step. | [uv releases](https://github.com/astral-sh/uv/releases). Both custom uv managers use bare release tags. Check successful release lookup as well as extraction. |
-| SBOM generator | `cyclonedx-bom` from `build.yml`, using the PyPI data source. | [PyPI release history](https://pypi.org/project/cyclonedx-bom/#history) and publisher advisories. |
-| Attestation verifier | `pypi-attestations` from `release.yml`, using the PyPI data source. | [PyPI release history](https://pypi.org/project/pypi-attestations/#history) and publisher advisories. |
+| SBOM generator | `cyclonedx-bom` from the tool manifest’s `sbom` group, using native `pep621` support and the PyPI data source. | [PyPI release history](https://pypi.org/project/cyclonedx-bom/#history) and publisher advisories. |
+| Attestation verifier | `pypi-attestations` from the tool manifest’s `verify` group, using native `pep621` support and the PyPI data source. | [PyPI release history](https://pypi.org/project/pypi-attestations/#history) and publisher advisories. |
 
-The release Python exclusion applies only to `build.yml` and `release.yml`. Browser and documentation Python versions can still be discovered by the GitHub Actions manager. Give those interpreters their own update policy when adopting the configuration.
+The release Python exclusion covers `build.yml`, `release.yml` and the tool manifest’s `requires-python` constraint. Native `pep621` updates are enabled only for the release-tool project, rather than the package’s root manifest. Browser and documentation Python versions can still be discovered by the GitHub Actions manager. Give those interpreters their own update policy when adopting the configuration.
 
 If you adapted CI, check that Renovate still finds its uv version. The supplied custom manager matches the literal and comment used in `ci.yml`, so changing that form can require a matching configuration change.
 
@@ -35,7 +35,7 @@ To check the shipped patterns locally, run this optional check from the kit chec
 python3 -m unittest discover -s tests -p test_maintenance_config.py -v
 ```
 
-It matches five version literals in each layout and checks the action file patterns. A successful service run is still needed to establish that the app can read your repository and look up those releases.
+It checks the custom uv matches, native tool-manager scope, manual Python exclusions and action file patterns. A successful service run is still needed to establish that the app can read your repository and look up those releases.
 
 ## 3. Enable alerts and select delivery
 
@@ -45,7 +45,7 @@ If you maintain the project alone, set the repository's **Watch → Custom → S
 
 An empty alerts page does not mean these workflows have complete vulnerability coverage. GitHub only generates action alerts for semantic versions, while the kit pins actions by commit. Python and tool versions in workflow environment strings are also outside its supported Python manifests. Update PRs for these pins do not establish advisory coverage. GitHub documents the supported manifests under [Dependency graph coverage](https://docs.github.com/en/code-security/reference/supply-chain-security/dependency-graph-supported-package-ecosystems).
 
-When reviewing a release combination, check the publishers' security notices and the [GitHub Advisory Database](https://github.com/advisories) for each action and tool in the table. Include transitive packages affected by a tool cutoff change.
+When reviewing a release combination, check the publishers' security notices and the [GitHub Advisory Database](https://github.com/advisories) for each action and tool in the table. Include transitive packages changed in the release-tool lock.
 
 ## 4. Subscribe to upstream kit releases
 
