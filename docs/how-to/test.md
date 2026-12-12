@@ -18,7 +18,7 @@ source .venv/bin/activate
 python3 tools/quick_checks.py
 ```
 
-Expect three workflows to parse and all unit and workflow-step tests to pass. The last lines identify which linters ran. Install `actionlint` and `zizmor` on `PATH` and require both when changing workflows:
+Expect four workflows to parse and all unit and workflow-step tests to pass. The last lines identify which linters ran. Install `actionlint` and `zizmor` on `PATH` and require both when changing workflows:
 
 ```bash
 python3 tools/quick_checks.py --require-linters

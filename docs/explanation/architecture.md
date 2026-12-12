@@ -8,6 +8,8 @@ A release signer pushes a signed tag such as `v1.2.0`. That starts two runs on G
 
 The release waits for successful push runs whose commit and reported ref name match the tag. GitHub reports that name without the ref type, so a branch with the same name at the same commit can also match. At least one matching run must call the repository's own `build.yml`. The kit's CI calls it with attestation disabled, checks the wheel digest, installs the wheel and runs the project's tests with the source tree removed. The release calls the same builder with attestation enabled and passes the version from the tag.
 
+Before CI builds the package, release-tool preflight checks that the committed tool manifest and lock agree and that both tools launch on the pinned Python. In the release run, preflight follows `origin-check` and runs alongside the builder. Staging publication requires both to succeed. The [workflow reference](../reference/workflows.md#release-tool-preflight) describes the checks.
+
 On a narrow screen, scroll each diagram sideways to read its labels.
 
 <div class="diagram-scroll" role="region" aria-label="Job dependencies" tabindex="0" markdown="1">
@@ -16,6 +18,7 @@ On a narrow screen, scroll each diagram sideways to read its labels.
 flowchart TD
     O["origin-check<br/>contents: read, actions: read"]
     B["build · call build.yml"]
+    T["release-tools · call release-tools.yml<br/>contents: read"]
     subgraph Builder["Inside build.yml"]
         S["build-sdist<br/>contents: read"]
         A["attest-sdist<br/>id-token: write, attestations: write"]
@@ -37,6 +40,7 @@ flowchart TD
     X["verify-pypi<br/>contents: read, attestations: read"]
     G["github-release<br/>contents: write"]
     O --> B
+    O --> T --> P
     B -. calls .-> Builder
     O --> P & V & Q & X & G
     B --> P & V & Q & X & G

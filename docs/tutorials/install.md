@@ -457,7 +457,7 @@ A pending publisher does not reserve the project name. Recheck availability befo
 
 ## 7. Turn on maintenance notifications
 
-Renovate proposes updates to the pinned actions, Python and tools in your workflows. Dependabot proposes action updates and reports known vulnerabilities in dependencies it can identify. The configuration files from step 1 tell these services what to look for, but you also need to enable them for your repository. Their proposals still need review and CI before merging.
+Renovate proposes updates to action and uv pins in your workflows and to the release-tool manifest and lock. Release Python follows a [manual maintenance procedure](../how-to/update-pins.md#update-release-python-manually). Dependabot proposes action updates and reports known vulnerabilities in dependencies it can identify. The configuration files from step 1 tell these services what to look for, but you also need to enable them for your repository. Their proposals still need review and CI before merging.
 
 1. Install the [Mend Renovate GitHub App](https://github.com/apps/renovate) for your repository and complete its onboarding. It needs access to create update branches and pull requests. If it opens a **Configure Renovate** PR, merge your kit configuration into it before merging the PR. A recognised configuration already on the default branch can onboard without that PR. See [Renovate onboarding](https://docs.renovatebot.com/getting-started/installing-onboarding/) and the [activation procedure](../how-to/notifications.md#2-enable-the-bots-and-check-what-they-find) for checking what it discovers.
 2. In **Settings → Advanced Security** (or **Code security and analysis**), enable the dependency graph and Dependabot alerts. The copied `dependabot.yml` schedules monthly grouped action-update proposals with a seven-day cooldown. Choose who receives security alerts through repository **Watch → Custom → Security alerts** or **All Activity**, and choose the delivery channel in that person's account **Settings → Notifications**. See [Configure Dependabot alerts](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-dependabot-alerts) for these settings.
@@ -468,7 +468,7 @@ Automated alerts have coverage gaps, including commit-pinned actions and version
 
 ??? info "Agent checks — freshness and notification coverage"
 
-    Check Renovate's Dependency Dashboard or repository job log for action SHAs, Python, both uv settings and CI's repeated uv version, `cyclonedx-bom`, and `pypi-attestations` in the build, release and CI files. Report missing dependencies and failed lookups. Confirm Dependabot's job and the intended alert recipient/delivery settings. Check the project's private reporting route, including the GitHub reporting form or monitored email address.
+    Check Renovate's Dependency Dashboard or repository job log for action SHAs across all four workflows, both workflow uv settings and CI's repeated uv version. Check that it discovers `cyclonedx-bom` and `pypi-attestations` in `.github/release-tools/pyproject.toml` and regenerates the adjacent `uv.lock` with tool updates. Release Python and the tool manifest's `requires-python` constraint are maintained manually. Report missing dependencies, failed lookups and lock-generation errors. Confirm Dependabot's job and the intended alert recipient/delivery settings. Check the project's private reporting route, including the GitHub reporting form or monitored email address.
 
     Report a dated comparison of installed action, Python, uv, SBOM and verification pins against upstream releases and advisories. Check existing update proposals and their base branches. Include duplicated values and the direct and transitive changes in `.github/release-tools/uv.lock`. Require the manifest and lock to agree and the release-tool preflight to pass. Verify candidate action SHAs against their claimed release tags. Preserve the minimum tool age and build cooldown policies unless the human chooses a change.
 
@@ -478,7 +478,7 @@ Automated alerts have coverage gaps, including commit-pinned actions and version
 
 These checks are optional when you install the kit yourself. They can catch integration mistakes before the first release:
 
-- **Workflow lint:** run `actionlint` and `zizmor --offline` on the installed `build.yml`, `release.yml` and your CI workflow. They check workflow syntax and security configuration.
+- **Workflow lint:** run `actionlint` and `zizmor --offline` on the installed `build.yml`, `release.yml`, `release-tools.yml` and your CI workflow. They check workflow syntax and security configuration.
 - **Branch CI:** a successful run should build an sdist containing `build-constraints.txt` beside its root `PKG-INFO`, build the wheel from that archive and test the installed wheel. Its package metadata should declare your licence.
 - **One-time wheel comparison:** download the `wheel` artifact from a successful branch CI run, rerun all jobs at the same commit with unchanged tag history, and compare the two wheel files with `cmp first/package.whl second/package.whl`, using their actual filenames. Matching bytes give you an early check that the release's CI-wheel comparison can succeed.
 
@@ -492,7 +492,7 @@ If the wheels differ, investigate timestamps or other unstable build inputs. If 
 
     ```bash
     cd "$project"
-    workflows=(.github/workflows/{build,ci,release}.yml)
+    workflows=(.github/workflows/{build,ci,release,release-tools}.yml)
     actionlint "${workflows[@]}"
     zizmor --offline "${workflows[@]}"
     ```
