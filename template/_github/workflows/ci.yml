@@ -51,7 +51,7 @@ jobs:
           path: wheelhouse
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.12" # keep in sync with UV_VERSION in build.yml / release.yml
+          version: "0.13.13" # keep in sync with UV_VERSION in build.yml / release.yml
           enable-cache: false
       # Proves: the wheel build.yml produced (checked by digest) passes the test suite once installed.
       - name: Test the built wheel
