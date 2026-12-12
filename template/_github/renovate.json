@@ -91,6 +91,23 @@
         "requires-python"
       ],
       "enabled": false
+    },
+    {
+      "description": "The custom manager owns the shared pipeline uv pins, including the CI literal.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "uses-with"
+      ],
+      "matchPackageNames": [
+        "astral-sh/uv"
+      ],
+      "matchFileNames": [
+        "template/_github/workflows/ci.yml",
+        ".github/workflows/ci.yml"
+      ],
+      "enabled": false
     }
   ],
   "github-actions": {

@@ -69,7 +69,9 @@ class MaintenanceConfigTests(unittest.TestCase):
         config = json.loads((ROOT / '.github/renovate.json').read_text())
         for name in ('uv', 'astral-sh/uv', 'cyclonedx-bom', 'pypi-attestations'):
             rules = [
-                rule for rule in config['packageRules'] if name in rule.get('matchPackageNames', [])
+                rule
+                for rule in config['packageRules']
+                if name in rule.get('matchPackageNames', []) and 'minimumReleaseAge' in rule
             ]
             self.assertEqual(len(rules), 1, name)
             self.assertEqual(rules[0]['minimumReleaseAge'], '7 days')

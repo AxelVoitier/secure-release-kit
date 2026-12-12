@@ -31,6 +31,8 @@ Dependabot groups action updates monthly with a seven-day cooldown for version u
 
 The release Python exclusion covers `build.yml`, `release.yml` and the tool manifest’s `requires-python` constraint. Native `pep621` updates are enabled only for the release-tool project, rather than the package’s root manifest. Browser and documentation Python versions can still be discovered by the GitHub Actions manager. Give those interpreters their own update policy when adopting the configuration.
 
+The custom uv manager owns all three pipeline literals, including CI, so they are updated together. Native uv-input updates are disabled only for the supplied CI paths to avoid a second PR changing that same literal. The kit’s documentation uv pin remains independently discoverable.
+
 If you adapted CI, check that Renovate still finds its uv version. The supplied custom manager matches the literal and comment used in `ci.yml`, so changing that form can require a matching configuration change.
 
 To check the shipped patterns locally, run this optional check from the kit checkout:
