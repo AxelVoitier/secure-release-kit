@@ -93,7 +93,7 @@ These are the shipped pins. The [pin update guide](../how-to/update-pins.md) cov
 | Identifier | Shipped value | Locations |
 | --- | --- | --- |
 | `PYTHON_VERSION` | `3.14.6` | `build.yml` and `release.yml` |
-| `UV_VERSION` | `0.13.12` | `build.yml` and `release.yml`. The `setup-uv` step in `ci.yml` repeats the literal version. |
+| `UV_VERSION` | `0.13.14` | `build.yml` and `release.yml`. The `setup-uv` step in `ci.yml` repeats the literal version. |
 | `DEFAULT_BUILD_COOLDOWN_DAYS` | `7` | `build.yml` |
 | SBOM dependency group | `cyclonedx-bom==9.0.2` | `.github/release-tools/pyproject.toml`, `sbom` group |
 | Verification dependency group | `pypi-attestations==0.0.32` | `.github/release-tools/pyproject.toml`, `verify` group |
