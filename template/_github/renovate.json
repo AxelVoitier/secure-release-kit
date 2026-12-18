@@ -49,6 +49,16 @@
       "internalChecksFilter": "strict"
     },
     {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "action"
+      ],
+      "minimumReleaseAge": "7 days",
+      "internalChecksFilter": "strict"
+    },
+    {
       "description": "Limit native Python dependency maintenance to the release-tool project.",
       "matchManagers": [
         "pep621"

@@ -77,6 +77,18 @@ class MaintenanceConfigTests(unittest.TestCase):
             self.assertEqual(rules[0]['minimumReleaseAge'], '7 days')
             self.assertEqual(rules[0].get('internalChecksFilter'), 'strict', name)
 
+    def test_routine_action_proposals_wait_for_release_age(self) -> None:
+        config = json.loads((ROOT / '.github/renovate.json').read_text())
+        rules = [
+            rule
+            for rule in config['packageRules']
+            if rule.get('matchManagers') == ['github-actions']
+            and rule.get('matchDepTypes') == ['action']
+        ]
+        self.assertEqual(len(rules), 1)
+        self.assertEqual(rules[0]['minimumReleaseAge'], '7 days')
+        self.assertEqual(rules[0]['internalChecksFilter'], 'strict')
+
     def test_uv_managers_accept_bare_release_tags(self) -> None:
         config = json.loads((ROOT / '.github/renovate.json').read_text())
         for manager in config['customManagers']:
