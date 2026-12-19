@@ -28,7 +28,7 @@ installation directory. Replace the example candidate with the version under
 review and check `uv --version` against the workflow pin first.
 
 ```bash
-candidate=3.14.6
+candidate=3.15.3
 uv --version
 python_install_dir=$(mktemp -d)
 UV_PYTHON_INSTALL_DIR="$python_install_dir" uv python install "$candidate"
